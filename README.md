@@ -83,8 +83,9 @@ cd gearcraft
 
 ### Option 2: Run with Python 3.10+
 ```bash
-# Clone / enter directory
-cd gear_standalone
+# Clone repository
+git clone https://github.com/OpenMechLab/GearCraft-3D.git
+cd GearCraft-3D
 
 # Install dependencies
 pip install -r requirements.txt
@@ -123,7 +124,7 @@ python3 run.py planetary --help
 You can also import and use GearCraft as a headless CAD library:
 
 ```python
-from gear_standalone import (
+from gear_builder import (
     generate_gear,
     generate_internal_gear,
     generate_planetary_system,

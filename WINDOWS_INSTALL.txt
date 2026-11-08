@@ -15,9 +15,9 @@ Step 1: Install Python (if not already installed)
 
 
 ---------------------------------------------------------------
-Step 2: Copy the Project Folder to Windows
+Step 2: Copy or Clone the Project Folder to Windows
 ---------------------------------------------------------------
-Copy or extract the "gear_standalone" folder anywhere on your 
+Download or clone the "GearCraft-3D" repository anywhere on your 
 Windows computer (e.g. your Desktop or Documents folder).
 
 

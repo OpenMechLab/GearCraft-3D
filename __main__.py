@@ -15,7 +15,8 @@ try:
 except ModuleNotFoundError:
     candidates = [
         os.path.expanduser("~/.local/lib/python3.12/site-packages"),
-        "/home/me/.gemini/antigravity/scratch/gear_env/lib/python3.12/site-packages",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gear_env", "lib", "python3.12", "site-packages"),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "venv", "lib", "python3.12", "site-packages"),
     ]
     candidates.extend(glob.glob(os.path.expanduser("~/.local/lib/python*/site-packages")))
     candidates.extend(glob.glob(os.path.expanduser("~/.local/lib/python*/dist-packages")))

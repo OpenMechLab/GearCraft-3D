@@ -16,7 +16,8 @@ except ModuleNotFoundError:
     # Check known fallback locations (local venv and user site-packages)
     candidates = [
         os.path.expanduser("~/.local/lib/python3.12/site-packages"),
-        "/home/me/.gemini/antigravity/scratch/gear_env/lib/python3.12/site-packages",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gear_env", "lib", "python3.12", "site-packages"),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "venv", "lib", "python3.12", "site-packages"),
     ]
     # Also search any python3.* site-packages in ~/.local/lib
     candidates.extend(glob.glob(os.path.expanduser("~/.local/lib/python*/site-packages")))
