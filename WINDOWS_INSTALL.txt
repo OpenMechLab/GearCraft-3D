@@ -1,0 +1,53 @@
+===============================================================
+  GearCraft 3D - Windows Installation & Compilation Guide
+===============================================================
+
+---------------------------------------------------------------
+Step 1: Install Python (if not already installed)
+---------------------------------------------------------------
+1. Download Python 3.11 or 3.12 from:
+   https://www.python.org/downloads/
+
+2. When the installer opens, MAKE SURE TO CHECK:
+   [X] "Add python.exe to PATH"  <-- (VERY IMPORTANT!)
+
+3. Click "Install Now".
+
+
+---------------------------------------------------------------
+Step 2: Copy the Project Folder to Windows
+---------------------------------------------------------------
+Copy or extract the "gear_standalone" folder anywhere on your 
+Windows computer (e.g. your Desktop or Documents folder).
+
+
+---------------------------------------------------------------
+Step 3: Choose What You Want to Do:
+---------------------------------------------------------------
+
+>>> OPTION A: Just Run the App Directly
+---------------------------------------------------------------
+Double-click:
+    run_windows.bat
+
+If you haven't installed dependencies yet, open Command Prompt in 
+the folder and run:
+    pip install -r requirements.txt
+    python run.py
+
+
+>>> OPTION B: Compile into a Standalone gearcraft.exe (to share)
+---------------------------------------------------------------
+Simply double-click:
+    build_windows.bat
+
+The script will automatically:
+  1. Create a clean build virtual environment.
+  2. Install build123d, OpenCASCADE, and PyInstaller.
+  3. Compile everything into a standalone executable.
+  4. Create a ready-to-share file:
+     --> gearcraft-windows-x64.zip
+
+You can now share "gearcraft-windows-x64.zip" with anyone on 
+Windows! They won't need Python or anything else installed.
+===============================================================

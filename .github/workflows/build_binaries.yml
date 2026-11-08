@@ -1,0 +1,62 @@
+name: Build Standalone Binaries (Windows, Linux, macOS)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        include:
+          - os: windows-latest
+            artifact_name: gearcraft-windows-x64.zip
+            spec_file: gearcraft_windows.spec
+          - os: ubuntu-latest
+            artifact_name: gearcraft-linux-x86_64.tar.gz
+            spec_file: gearcraft.spec
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Build with PyInstaller (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller --noconfirm gearcraft_windows.spec
+          copy README.md dist\gearcraft\
+          copy LICENSE dist\gearcraft\
+          powershell Compress-Archive -Path dist\gearcraft -DestinationPath gearcraft-windows-x64.zip
+
+      - name: Build with PyInstaller (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pyinstaller --noconfirm gearcraft.spec
+          cp README.md dist/gearcraft/
+          cp LICENSE dist/gearcraft/
+          cd dist && tar -czvf ../gearcraft-linux-x86_64.tar.gz gearcraft
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_name }}

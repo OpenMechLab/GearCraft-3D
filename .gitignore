@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+venv_build/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# PyInstaller & Build artifacts
+build/
+dist/
+*.spec.bak
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*~
