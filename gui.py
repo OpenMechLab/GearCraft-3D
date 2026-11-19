@@ -293,6 +293,7 @@ class ModernGearApp(tk.Tk):
         # Settings state
         self.current_theme = "dark"
         self.corner_style = "rounded"  # "rounded" (Antigravity Pill) or "square"
+        self.export_format = tk.StringVar(value="STEP")  # "STEP", "STL", or "Both"
 
         self.c = THEMES[self.current_theme]
         self.configure(bg=self.c["bg"])
@@ -559,35 +560,7 @@ class ModernGearApp(tk.Tk):
         )
         self.lbl_dest.pack(side=tk.LEFT, padx=(0, 8))
 
-        self.var_outpath = tk.StringVar(value=os.path.abspath("my_gear.step"))
-        self.ent_path = tk.Entry(
-            self.footer,
-            textvariable=self.var_outpath,
-            bg=self.c["input_bg"],
-            fg=self.c["input_fg"],
-            insertbackground=self.c["text"],
-            relief=tk.FLAT if self.corner_style == "rounded" else tk.SOLID,
-            bd=1 if self.corner_style == "square" else 0,
-        )
-        self.ent_path.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10), ipady=5)
-
-        self.btn_browse = PillButton(
-            self.footer,
-            text="Browse...",
-            command=self._browse_file,
-            width=90,
-            height=34,
-            bg_color=self.c["surface_bg"],
-            hover_color=self.c["input_bg"],
-            text_color=self.c["text"],
-            parent_bg=self.c["frame_bg"],
-            font=("Inter", 9),
-            is_rounded=(self.corner_style == "rounded"),
-            border_color=self.c["border"],
-            radius=14,
-        )
-        self.btn_browse.pack(side=tk.LEFT, padx=(0, 10))
-
+        # Action controls packed from right-to-left
         self.btn_export = PillButton(
             self.footer,
             text="⚡ Generate & Export STEP",
@@ -602,7 +575,95 @@ class ModernGearApp(tk.Tk):
             is_rounded=(self.corner_style == "rounded"),
             radius=16,
         )
-        self.btn_export.pack(side=tk.RIGHT)
+        self.btn_export.pack(side=tk.RIGHT, padx=(8, 0))
+
+        # Format selector: Segmented pill container (STEP | STL | Both)
+        self.format_frame = tk.Frame(
+            self.footer,
+            bg=self.c["surface_bg"],
+            padx=3,
+            pady=3,
+            bd=1,
+            relief=tk.FLAT if self.corner_style == "rounded" else tk.SOLID,
+        )
+        self.format_frame.pack(side=tk.RIGHT, padx=(0, 8))
+
+        self.btn_fmt_step = PillButton(
+            self.format_frame,
+            text="STEP",
+            command=lambda: self._set_export_format("STEP"),
+            width=50,
+            height=28,
+            bg_color=self.c["accent"],
+            hover_color=self.c["accent_hover"],
+            text_color="#ffffff",
+            parent_bg=self.c["surface_bg"],
+            font=("Inter", 8, "bold"),
+            is_rounded=(self.corner_style == "rounded"),
+            radius=12,
+        )
+        self.btn_fmt_step.pack(side=tk.LEFT, padx=(0, 2))
+
+        self.btn_fmt_stl = PillButton(
+            self.format_frame,
+            text="STL",
+            command=lambda: self._set_export_format("STL"),
+            width=50,
+            height=28,
+            bg_color=self.c["surface_bg"],
+            hover_color=self.c["input_bg"],
+            text_color=self.c["text"],
+            parent_bg=self.c["surface_bg"],
+            font=("Inter", 8, "bold"),
+            is_rounded=(self.corner_style == "rounded"),
+            radius=12,
+        )
+        self.btn_fmt_stl.pack(side=tk.LEFT, padx=(0, 2))
+
+        self.btn_fmt_both = PillButton(
+            self.format_frame,
+            text="Both",
+            command=lambda: self._set_export_format("Both"),
+            width=50,
+            height=28,
+            bg_color=self.c["surface_bg"],
+            hover_color=self.c["input_bg"],
+            text_color=self.c["text"],
+            parent_bg=self.c["surface_bg"],
+            font=("Inter", 8, "bold"),
+            is_rounded=(self.corner_style == "rounded"),
+            radius=12,
+        )
+        self.btn_fmt_both.pack(side=tk.LEFT)
+
+        self.btn_browse = PillButton(
+            self.footer,
+            text="Browse...",
+            command=self._browse_file,
+            width=85,
+            height=34,
+            bg_color=self.c["surface_bg"],
+            hover_color=self.c["input_bg"],
+            text_color=self.c["text"],
+            parent_bg=self.c["frame_bg"],
+            font=("Inter", 9),
+            is_rounded=(self.corner_style == "rounded"),
+            border_color=self.c["border"],
+            radius=14,
+        )
+        self.btn_browse.pack(side=tk.RIGHT, padx=(0, 8))
+
+        self.var_outpath = tk.StringVar(value=os.path.abspath("my_gear.step"))
+        self.ent_path = tk.Entry(
+            self.footer,
+            textvariable=self.var_outpath,
+            bg=self.c["input_bg"],
+            fg=self.c["input_fg"],
+            insertbackground=self.c["text"],
+            relief=tk.FLAT if self.corner_style == "rounded" else tk.SOLID,
+            bd=1 if self.corner_style == "square" else 0,
+        )
+        self.ent_path.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 8), ipady=5)
 
         # Status Bar
         self.lbl_status = tk.Label(
@@ -916,6 +977,20 @@ class ModernGearApp(tk.Tk):
             is_rounded=(self.corner_style == "rounded"),
             border_color=self.c["border"],
         )
+        self.format_frame.configure(
+            bg=self.c["surface_bg"],
+            relief=tk.FLAT if self.corner_style == "rounded" else tk.SOLID,
+        )
+        for name, btn in [("STEP", self.btn_fmt_step), ("STL", self.btn_fmt_stl), ("Both", self.btn_fmt_both)]:
+            is_active = (self.export_format.get() == name)
+            btn.update_style(
+                bg_color=self.c["accent"] if is_active else self.c["surface_bg"],
+                hover_color=self.c["accent_hover"] if is_active else self.c["input_bg"],
+                text_color="#ffffff" if is_active else self.c["text"],
+                parent_bg=self.c["surface_bg"],
+                is_rounded=(self.corner_style == "rounded"),
+                border_color=None if is_active else self.c["border"],
+            )
         self.btn_export.update_style(
             bg_color=self.c["accent"],
             hover_color=self.c["accent_hover"],
@@ -1298,15 +1373,62 @@ class ModernGearApp(tk.Tk):
     # ------------------------------------------------------------------------
     # FILE EXPORT ACTIONS
     # ------------------------------------------------------------------------
+    def _set_export_format(self, fmt):
+        self.export_format.set(fmt)
+        curr = self.var_outpath.get().strip()
+        if curr:
+            base, ext = os.path.splitext(curr)
+            if fmt == "STL":
+                if ext.lower() in (".step", ".stp", ""):
+                    self.var_outpath.set(base + ".stl")
+            elif fmt in ("STEP", "Both"):
+                if ext.lower() in (".stl", ""):
+                    self.var_outpath.set(base + ".step")
+
+        for name, btn in [("STEP", self.btn_fmt_step), ("STL", self.btn_fmt_stl), ("Both", self.btn_fmt_both)]:
+            is_active = (name == fmt)
+            btn.update_style(
+                bg_color=self.c["accent"] if is_active else self.c["surface_bg"],
+                hover_color=self.c["accent_hover"] if is_active else self.c["input_bg"],
+                text_color="#ffffff" if is_active else self.c["text"],
+                parent_bg=self.c["surface_bg"],
+                is_rounded=(self.corner_style == "rounded"),
+                border_color=None if is_active else self.c["border"],
+            )
+
+        self._update_export_button_text()
+
+    def _update_export_button_text(self):
+        fmt = self.export_format.get()
+        if fmt == "STL":
+            self.btn_export.set_text("⚡ Generate & Export STL")
+        elif fmt == "Both":
+            self.btn_export.set_text("⚡ Generate STEP + STL")
+        else:
+            self.btn_export.set_text("⚡ Generate & Export STEP")
+
     def _browse_file(self):
+        fmt = self.export_format.get()
+        if fmt == "STL":
+            filetypes = [("STL Mesh Files", "*.stl"), ("STEP CAD Files", "*.step *.stp"), ("All Files", "*.*")]
+            def_ext = ".stl"
+        else:
+            filetypes = [("STEP CAD Files", "*.step *.stp"), ("STL Mesh Files", "*.stl"), ("All Files", "*.*")]
+            def_ext = ".step"
+
         f = filedialog.asksaveasfilename(
-            title="Save CAD Model As",
-            defaultextension=".step",
-            filetypes=[("STEP CAD Files", "*.step *.stp"), ("All Files", "*.*")],
+            title="Save CAD / Mesh Model As",
+            defaultextension=def_ext,
+            filetypes=filetypes,
             initialfile=os.path.basename(self.var_outpath.get()),
         )
         if f:
             self.var_outpath.set(os.path.abspath(f))
+            ext = os.path.splitext(f)[1].lower()
+            if ext == ".stl":
+                self._set_export_format("STL")
+            elif ext in (".step", ".stp"):
+                self._set_export_format("STEP")
 
     def _on_generate_clicked(self):
         out_path = self.var_outpath.get().strip()
@@ -1314,9 +1436,18 @@ class ModernGearApp(tk.Tk):
             messagebox.showerror("Export Error", "Please provide a valid export destination file path.")
             return
 
+        fmt = self.export_format.get()
+        ext = os.path.splitext(out_path)[1].lower()
+        if fmt == "STEP" and ext == ".stl":
+            fmt = "STL"
+            self._set_export_format("STL")
+        elif fmt == "STL" and ext in (".step", ".stp"):
+            fmt = "STEP"
+            self._set_export_format("STEP")
+
         self.btn_export.set_disabled(True)
         self.btn_export.set_text("⏳ Generating Model...")
-        self.lbl_status.config(text="Generating OpenCASCADE 3D solid and exporting to STEP...")
+        self.lbl_status.config(text=f"Generating OpenCASCADE model & exporting ({fmt})...")
 
         def worker():
             try:
@@ -1384,20 +1515,37 @@ class ModernGearApp(tk.Tk):
                         helix_angle=self.plan_beta.get(),
                     )
 
-                export_gear_to_step(solid, out_path)
+                base, curr_ext = os.path.splitext(out_path)
+                if fmt == "STL" or curr_ext == ".stl":
+                    target_path = base + ".stl"
+                    export_gear_to_stl(solid, target_path)
+                    success_msg = f"STL mesh model successfully exported to:\n\n{target_path}"
+                    summary_path = target_path
+                elif fmt == "Both":
+                    step_path = base + ".step"
+                    stl_path = base + ".stl"
+                    export_gear_to_step(solid, step_path)
+                    export_gear_to_stl(solid, stl_path)
+                    success_msg = f"Models successfully exported to:\n\n• STEP: {step_path}\n• STL: {stl_path}"
+                    summary_path = f"{step_path} & {stl_path}"
+                else:
+                    target_path = base + ".step"
+                    export_gear_to_step(solid, target_path)
+                    success_msg = f"STEP solid successfully exported to:\n\n{target_path}"
+                    summary_path = target_path
 
                 def on_success():
-                    self.lbl_status.config(text=f"Exported successfully to: {out_path}")
+                    self.lbl_status.config(text=f"Exported successfully to: {summary_path}")
                     self.btn_export.set_disabled(False)
-                    self.btn_export.set_text("⚡ Generate & Export STEP")
-                    messagebox.showinfo("Export Complete", f"Solid successfully exported to:\n\n{out_path}")
+                    self._update_export_button_text()
+                    messagebox.showinfo("Export Complete", success_msg)
 
                 self.after(0, on_success)
             except Exception as ex:
                 def on_error(err=ex):
                     self.lbl_status.config(text=f"Error: {err}")
                     self.btn_export.set_disabled(False)
-                    self.btn_export.set_text("⚡ Generate & Export STEP")
+                    self._update_export_button_text()
                     messagebox.showerror("Error", f"Failed to generate gear model:\n\n{err}")
 
                 self.after(0, on_error)

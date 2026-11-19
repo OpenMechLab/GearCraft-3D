@@ -14,6 +14,10 @@ venv_build/
 # PyInstaller & Build artifacts
 build/
 dist/
+build_deb/
+*.deb
+*.tar.gz
+*.zip
 *.spec.bak
 
 # OS

@@ -217,8 +217,13 @@ def main():
         )
 
     out_path = os.path.abspath(args.output)
-    print(f"Exporting STEP file to: {out_path}")
-    export_gear_to_step(solid, out_path)
+    ext = os.path.splitext(out_path)[1].lower()
+    if ext == ".stl":
+        print(f"Exporting STL mesh file to: {out_path}")
+        export_gear_to_stl(solid, out_path)
+    else:
+        print(f"Exporting STEP CAD file to: {out_path}")
+        export_gear_to_step(solid, out_path)
     print(f"Done! Finished in {time.time() - t0:.2f}s.")
     print("==================================================")
 
