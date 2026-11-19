@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 PKG_NAME="gearcraft-3d"
-PKG_VERSION="5.0.0"
+PKG_VERSION="5.1.0"
 PKG_ARCH="amd64"
 DEB_DIR_NAME="${PKG_NAME}_${PKG_VERSION}_${PKG_ARCH}"
 BUILD_ROOT="$SCRIPT_DIR/build_deb/$DEB_DIR_NAME"

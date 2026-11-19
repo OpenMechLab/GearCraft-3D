@@ -1,7 +1,9 @@
 """
-GearCraft — Standalone Parametric Gear Generator & STEP Exporter.
+GearCraft — Standalone Parametric Gear Generator & STEP/STL Exporter.
 Adapted from FreeCAD GearWorkBench.
 """
+
+__version__ = "5.1.0"
 
 from .gear_math import (
     calc_pitch_diameter,

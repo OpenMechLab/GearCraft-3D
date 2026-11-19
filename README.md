@@ -31,8 +31,11 @@ A standalone engineering CAD application for generating precision gear geometrie
 
 ---
 
-## User Interface & Features (V5)
+## User Interface & Features (v5.1)
 
+- **Dual STEP & STL Multi-Format Export**:
+  - Direct 1-click export to native **STEP AP214/242** (B-Rep CAD solid) or **STL** (triangulated 3D printing mesh), or **Both** simultaneously.
+  - Automatic file extension synchronization with the file picker and CLI.
 - **Clean Cold Engineering Interface**:
   - Uncluttered header with pure `GearCraft 3D` branding.
   - Minimal, distraction-free Settings dialog: Theme (`Dark Mode` / `Light Mode`) and Corners (`Rounded Corners` / `Classic Corners`) with zero floof.
