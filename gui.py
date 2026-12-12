@@ -54,6 +54,7 @@ try:
         export_gear_to_step,
         export_gear_to_stl,
     )
+    from . import __version__ as APP_VERSION
 except ImportError:
     from gear_math import (
         calc_pitch_diameter,
@@ -81,6 +82,10 @@ except ImportError:
         export_gear_to_step,
         export_gear_to_stl,
     )
+    try:
+        from __init__ import __version__ as APP_VERSION
+    except ImportError:
+        APP_VERSION = "5.2.0"
 
 # Antigravity Palettes:
 # - Dark: Deep obsidian slate with glowing indigo
@@ -379,6 +384,16 @@ class ModernGearApp(tk.Tk):
             bg=self.c["bg"],
         )
         self.lbl_app_title.pack(side=tk.LEFT)
+
+        # Version indicator in top-right corner
+        self.lbl_version = tk.Label(
+            self.header,
+            text=f"v{APP_VERSION}",
+            font=("Inter", 9, "bold"),
+            fg=self.c["text_muted"],
+            bg=self.c["bg"],
+        )
+        self.lbl_version.pack(side=tk.RIGHT, padx=(12, 0))
 
         # Pill Settings Button in top-right
         self.btn_settings = PillButton(
@@ -925,6 +940,7 @@ class ModernGearApp(tk.Tk):
         # Update root header
         self.header.configure(bg=self.c["bg"])
         self.lbl_app_title.configure(bg=self.c["bg"], fg=self.c["accent"])
+        self.lbl_version.configure(bg=self.c["bg"], fg=self.c["text_muted"])
         self.btn_settings.update_style(
             bg_color=self.c["surface_bg"],
             hover_color=self.c["input_bg"],
