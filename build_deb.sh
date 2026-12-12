@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 PKG_NAME="gearcraft-3d"
-PKG_VERSION="5.1.0"
+PKG_VERSION="5.2.0"
 PKG_ARCH="amd64"
 DEB_DIR_NAME="${PKG_NAME}_${PKG_VERSION}_${PKG_ARCH}"
 BUILD_ROOT="$SCRIPT_DIR/build_deb/$DEB_DIR_NAME"
@@ -21,7 +21,18 @@ echo "=========================================================="
 # 1. Ensure compiled standalone binary exists
 if [ ! -f "dist/gearcraft/gearcraft" ]; then
     echo "[*] Compiled binary not found in dist/gearcraft. Running PyInstaller..."
-    pyinstaller --noconfirm gearcraft.spec
+    if command -v pyinstaller >/dev/null 2>&1; then
+        PYINSTALLER_BIN="pyinstaller"
+    elif [ -f "$SCRIPT_DIR/../gear_env/bin/pyinstaller" ]; then
+        PYINSTALLER_BIN="$SCRIPT_DIR/../gear_env/bin/pyinstaller"
+    elif [ -f "$SCRIPT_DIR/venv/bin/pyinstaller" ]; then
+        PYINSTALLER_BIN="$SCRIPT_DIR/venv/bin/pyinstaller"
+    elif [ -f "$HOME/.local/bin/pyinstaller" ]; then
+        PYINSTALLER_BIN="$HOME/.local/bin/pyinstaller"
+    else
+        PYINSTALLER_BIN="pyinstaller"
+    fi
+    "$PYINSTALLER_BIN" --noconfirm gearcraft.spec
 fi
 
 # 2. Clean up previous packaging directory

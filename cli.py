@@ -78,6 +78,9 @@ def create_parser():
     p_spur.add_argument("-d", "--bore-diameter", type=float, default=8.0)
     p_spur.add_argument("--keyway-width", type=float, default=2.0)
     p_spur.add_argument("--keyway-depth", type=float, default=1.0)
+    p_spur.add_argument("--hub", type=str, default="none", choices=["none", "one_side", "both_sides"], help="Mounting hub type")
+    p_spur.add_argument("--hub-radius", type=float, default=14.0, help="Hub radius (mm)")
+    p_spur.add_argument("--hub-height", type=float, default=10.0, help="Hub height extending from gear face (mm)")
     p_spur.add_argument("-o", "--output", type=str, default="spur_gear.step")
 
     # 2. Internal (Ring) Gear
@@ -110,6 +113,9 @@ def create_parser():
     p_bev.add_argument("-a", "--pressure-angle", type=float, default=20.0, help="Pressure angle (deg)")
     p_bev.add_argument("--spiral-angle", type=float, default=0.0, help="Spiral angle (deg)")
     p_bev.add_argument("-d", "--bore-diameter", type=float, default=8.0)
+    p_bev.add_argument("--hub", type=str, default="none", choices=["none", "back_hub"], help="Back hub type")
+    p_bev.add_argument("--hub-radius", type=float, default=12.0, help="Hub radius (mm)")
+    p_bev.add_argument("--hub-height", type=float, default=10.0, help="Hub height extending from back face (mm)")
     p_bev.add_argument("-o", "--output", type=str, default="bevel_gear.step")
 
     # 5. Worm Gear
@@ -167,6 +173,9 @@ def main():
             bore_diameter=args.bore_diameter,
             keyway_width=args.keyway_width,
             keyway_depth=args.keyway_depth,
+            hub_type=args.hub,
+            hub_radius=args.hub_radius,
+            hub_height=args.hub_height,
         )
     elif args.gear_type == "internal":
         solid = generate_internal_gear(
@@ -196,6 +205,9 @@ def main():
             pressure_angle=args.pressure_angle,
             spiral_angle=args.spiral_angle,
             bore_diameter=args.bore_diameter,
+            hub_type=args.hub,
+            hub_radius=args.hub_radius,
+            hub_height=args.hub_height,
         )
     elif args.gear_type == "worm":
         solid = generate_worm_screw(

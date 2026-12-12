@@ -14,9 +14,13 @@ tmp_ret = collect_all('lib3mf')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
+import os
+
+current_dir = os.path.abspath(SPECPATH)
+
 a = Analysis(
     ['run.py'],
-    pathex=['/home/me/.gemini/antigravity/scratch/gear_standalone'],
+    pathex=[current_dir],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,

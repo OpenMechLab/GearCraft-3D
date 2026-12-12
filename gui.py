@@ -101,6 +101,7 @@ THEMES = {
         "success": "#34d399",
         "pitch_circle": "#38bdf8",
         "base_circle": "#fb923c",
+        "hub_circle": "#c084fc",
         "readout_bg": "#12141d",
         "readout_val": "#818cf8",
     },
@@ -119,6 +120,7 @@ THEMES = {
         "success": "#047857",     # Emerald profile outline
         "pitch_circle": "#0284c7",# Cyan pitch circle
         "base_circle": "#c2410c", # Amber base circle
+        "hub_circle": "#7e22ce",  # Deep violet hub circle
         "readout_bg": "#e2e6eb",  # Discrete readout background
         "readout_val": "#1d4ed8",
     },
@@ -350,8 +352,18 @@ class ModernGearApp(tk.Tk):
         # Standard inputs
         style.configure("TLabel", background=self.c["frame_bg"], foreground=self.c["text"], font=("Inter", 9))
         style.configure("TEntry", fieldbackground=self.c["input_bg"], foreground=self.c["input_fg"], insertcolor=self.c["text"])
+        style.map(
+            "TEntry",
+            fieldbackground=[("disabled", self.c["surface_bg"])],
+            foreground=[("disabled", self.c["text_muted"])],
+        )
         style.configure("TSpinbox", fieldbackground=self.c["input_bg"], foreground=self.c["input_fg"], insertcolor=self.c["text"])
         style.configure("TCombobox", fieldbackground=self.c["input_bg"], foreground=self.c["input_fg"])
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", self.c["input_bg"])],
+            foreground=[("readonly", self.c["input_fg"])],
+        )
         style.configure("TCheckbutton", background=self.c["frame_bg"], foreground=self.c["text"])
 
     def _build_layout(self):
@@ -714,6 +726,7 @@ class ModernGearApp(tk.Tk):
         self._add_legend_item(self.legend_frame, "Pitch (d)", self.c["pitch_circle"])
         self._add_legend_item(self.legend_frame, "Base (db)", self.c["base_circle"])
         self._add_legend_item(self.legend_frame, "Profile", self.c["success"])
+        self._add_legend_item(self.legend_frame, "Hub", self.c["hub_circle"])
 
     def _add_legend_item(self, parent, text, color):
         f = tk.Frame(parent, bg=self.c["frame_bg"])
@@ -1023,6 +1036,11 @@ class ModernGearApp(tk.Tk):
         self.spur_kw_w = tk.DoubleVar(value=2.0)
         self.spur_kw_d = tk.DoubleVar(value=1.0)
 
+        # Hub vars
+        self.spur_hub_type = tk.StringVar(value="none")
+        self.spur_hub_r = tk.DoubleVar(value=14.0)
+        self.spur_hub_h = tk.DoubleVar(value=10.0)
+
         geom = ttk.LabelFrame(f, text=" Tooth Geometry ")
         geom.pack(fill=tk.X, pady=(0, 6))
         self._add_row(geom, 0, "Module (m):", self.spur_m, "Teeth (z):", self.spur_z)
@@ -1033,11 +1051,42 @@ class ModernGearApp(tk.Tk):
         cb_hb = ttk.Checkbutton(geom, text="Herringbone (Double-Helical)", variable=self.spur_hb, command=self._on_params_changed)
         cb_hb.grid(row=3, column=2, columnspan=2, padx=6, pady=4, sticky="w")
 
-        bore = ttk.LabelFrame(f, text=" Center Shaft & Bore ")
-        bore.pack(fill=tk.X)
+        # Side-by-side Center Shaft & Bore + Gear Hub
+        self.spur_bore_hub_row = tk.Frame(f, bg=self.c["frame_bg"])
+        self.spur_bore_hub_row.pack(fill=tk.X)
+
+        bore = ttk.LabelFrame(self.spur_bore_hub_row, text=" Center Shaft & Bore ")
+        bore.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 6))
         self._add_bore_controls(bore, self.spur_btype, self.spur_bd, self.spur_kw_w, self.spur_kw_d)
 
-        for v in (self.spur_m, self.spur_z, self.spur_pa, self.spur_h, self.spur_beta, self.spur_x, self.spur_bl, self.spur_bd):
+        hub_lf = ttk.LabelFrame(self.spur_bore_hub_row, text=" Gear Hub ")
+        hub_lf.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        ttk.Label(hub_lf, text="Hub:").grid(row=0, column=0, sticky="w", padx=6, pady=4)
+        cb_hub = ttk.Combobox(
+            hub_lf,
+            textvariable=self.spur_hub_type,
+            values=["none", "one side", "both sides"],
+            state="readonly",
+            width=10,
+        )
+        cb_hub.grid(row=0, column=1, sticky="w", padx=6, pady=4)
+        cb_hub.bind("<<ComboboxSelected>>", lambda e: self._on_hub_mode_changed())
+
+        ttk.Label(hub_lf, text="Radius (mm):").grid(row=0, column=2, sticky="w", padx=10, pady=4)
+        self.ent_spur_hub_r = ttk.Entry(hub_lf, textvariable=self.spur_hub_r, width=10)
+        self.ent_spur_hub_r.grid(row=0, column=3, sticky="w", padx=6, pady=4)
+
+        ttk.Label(hub_lf, text="Height (mm):").grid(row=1, column=0, sticky="w", padx=6, pady=4)
+        self.ent_spur_hub_h = ttk.Entry(hub_lf, textvariable=self.spur_hub_h, width=10)
+        self.ent_spur_hub_h.grid(row=1, column=1, sticky="w", padx=6, pady=4)
+
+        self._update_hub_entry_states()
+
+        for v in (
+            self.spur_m, self.spur_z, self.spur_pa, self.spur_h, self.spur_beta,
+            self.spur_x, self.spur_bl, self.spur_bd, self.spur_hub_r, self.spur_hub_h,
+        ):
             v.trace_add("write", lambda *args: self._on_params_changed())
 
     # ------------------------------------------------------------------------
@@ -1097,6 +1146,11 @@ class ModernGearApp(tk.Tk):
         self.bev_spiral = tk.DoubleVar(value=0.0)
         self.bev_bd = tk.DoubleVar(value=8.0)
 
+        # Back hub vars
+        self.bev_hub_type = tk.StringVar(value="none")
+        self.bev_hub_r = tk.DoubleVar(value=12.0)
+        self.bev_hub_h = tk.DoubleVar(value=10.0)
+
         geom = ttk.LabelFrame(f, text=" Conical Gear Parameters ")
         geom.pack(fill=tk.X, pady=(0, 6))
         self._add_row(geom, 0, "Module (m):", self.bev_m, "Number of Teeth:", self.bev_z)
@@ -1104,7 +1158,33 @@ class ModernGearApp(tk.Tk):
         self._add_row(geom, 2, "Pressure Angle (°):", self.bev_pa, "Spiral Angle (°):", self.bev_spiral)
         self._add_row(geom, 3, "Bore Diameter (mm):", self.bev_bd)
 
-        for v in (self.bev_m, self.bev_z, self.bev_fw, self.bev_pitch_ang, self.bev_pa, self.bev_spiral, self.bev_bd):
+        hub_lf = ttk.LabelFrame(f, text=" Gear Hub ")
+        hub_lf.pack(fill=tk.X)
+        ttk.Label(hub_lf, text="Hub:").grid(row=0, column=0, sticky="w", padx=6, pady=4)
+        cb_bhub = ttk.Combobox(
+            hub_lf,
+            textvariable=self.bev_hub_type,
+            values=["none", "back hub"],
+            state="readonly",
+            width=10,
+        )
+        cb_bhub.grid(row=0, column=1, sticky="w", padx=6, pady=4)
+        cb_bhub.bind("<<ComboboxSelected>>", lambda e: self._on_hub_mode_changed())
+
+        ttk.Label(hub_lf, text="Radius (mm):").grid(row=0, column=2, sticky="w", padx=12, pady=4)
+        self.ent_bev_hub_r = ttk.Entry(hub_lf, textvariable=self.bev_hub_r, width=10)
+        self.ent_bev_hub_r.grid(row=0, column=3, sticky="w", padx=6, pady=4)
+
+        ttk.Label(hub_lf, text="Height (mm):").grid(row=0, column=4, sticky="w", padx=12, pady=4)
+        self.ent_bev_hub_h = ttk.Entry(hub_lf, textvariable=self.bev_hub_h, width=10)
+        self.ent_bev_hub_h.grid(row=0, column=5, sticky="w", padx=6, pady=4)
+
+        self._update_hub_entry_states()
+
+        for v in (
+            self.bev_m, self.bev_z, self.bev_fw, self.bev_pitch_ang,
+            self.bev_pa, self.bev_spiral, self.bev_bd, self.bev_hub_r, self.bev_hub_h,
+        ):
             v.trace_add("write", lambda *args: self._on_params_changed())
 
     # ------------------------------------------------------------------------
@@ -1177,6 +1257,20 @@ class ModernGearApp(tk.Tk):
         ttk.Label(parent, text="Keyway Depth (mm):").grid(row=1, column=2, sticky="w", padx=12, pady=4)
         ttk.Entry(parent, textvariable=kw_d_var, width=12).grid(row=1, column=3, sticky="w", padx=6, pady=4)
 
+    def _on_hub_mode_changed(self):
+        self._update_hub_entry_states()
+        self._on_params_changed()
+
+    def _update_hub_entry_states(self):
+        if hasattr(self, "ent_spur_hub_r") and hasattr(self, "ent_spur_hub_h"):
+            state = "normal" if self.spur_hub_type.get() != "none" else "disabled"
+            self.ent_spur_hub_r.config(state=state)
+            self.ent_spur_hub_h.config(state=state)
+        if hasattr(self, "ent_bev_hub_r") and hasattr(self, "ent_bev_hub_h"):
+            state = "normal" if self.bev_hub_type.get() != "none" else "disabled"
+            self.ent_bev_hub_r.config(state=state)
+            self.ent_bev_hub_h.config(state=state)
+
     # ------------------------------------------------------------------------
     # REAL-TIME 2D PROFILE PREVIEW & HIGH-VISIBILITY ENGINEERING SPECS
     # ------------------------------------------------------------------------
@@ -1207,6 +1301,21 @@ class ModernGearApp(tk.Tk):
                 self.int_beta.get() if self.active_tab == "internal" else 0.0
             )
 
+            # Hub parameters (for spur and bevel)
+            hub_mode = "none"
+            hub_r = 0.0
+            hub_h = 0.0
+            if self.active_tab == "spur":
+                hub_mode = self.spur_hub_type.get()
+                if hub_mode != "none":
+                    hub_r = self.spur_hub_r.get()
+                    hub_h = self.spur_hub_h.get()
+            elif self.active_tab == "bevel":
+                hub_mode = self.bev_hub_type.get()
+                if hub_mode != "none":
+                    hub_r = self.bev_hub_r.get()
+                    hub_h = self.bev_hub_h.get()
+
             # Transverse values
             mt, alpha_t = to_transverse_parameters(m, pa, beta)
             d = calc_pitch_diameter(mt, z)
@@ -1217,6 +1326,8 @@ class ModernGearApp(tk.Tk):
 
             # Scale to fit canvas
             max_r = ra * 1.15 if self.active_tab != "internal" else (ra + self.int_rim.get() * 2) * 1.15
+            if hub_mode != "none" and hub_r > 0:
+                max_r = max(max_r, hub_r * 1.15)
             if max_r <= 0:
                 return
             scale = (min(w, h) / 2.0 - 15) / max_r
@@ -1249,10 +1360,22 @@ class ModernGearApp(tk.Tk):
                 if len(pts) >= 6:
                     c.create_polygon(pts, fill=self.c["surface_bg"], outline=self.c["success"], width=1.5)
 
+                # Gear hub circle (rendered concentrically over gear face, behind center bore)
+                if hub_mode != "none" and hub_r > 0:
+                    hr_px = hub_r * scale
+                    c.create_oval(
+                        cx - hr_px, cy - hr_px, cx + hr_px, cy + hr_px,
+                        fill=self.c["input_bg"],
+                        outline=self.c["hub_circle"],
+                        width=2,
+                    )
+
                 # Center bore
+                btype = self.spur_btype.get() if self.active_tab == "spur" else "circular"
                 bd = self.spur_bd.get() if self.active_tab == "spur" else self.bev_bd.get()
-                b_px = (bd / 2.0) * scale
-                c.create_oval(cx - b_px, cy - b_px, cx + b_px, cy + b_px, fill=self.c["canvas_bg"], outline=self.c["accent"], width=1.5)
+                if btype != "none" and bd > 0:
+                    b_px = (bd / 2.0) * scale
+                    c.create_oval(cx - b_px, cy - b_px, cx + b_px, cy + b_px, fill=self.c["canvas_bg"], outline=self.c["accent"], width=1.5)
             else:
                 # Internal ring
                 r_rim = (d / 2.0 + mt * 1.25 + self.int_rim.get()) * scale
@@ -1261,20 +1384,32 @@ class ModernGearApp(tk.Tk):
                 draw_circ(ra, self.c["success"])
 
             # Formatted Specifications in LARGER, highly visible font
-            specs_text = (
-                f"Pitch Diameter (d):        {d:8.2f} mm\n"
-                f"Outer / Tip Diameter (da): {ra * 2:8.2f} mm\n"
-                f"Root Diameter (df):        {rf * 2:8.2f} mm\n"
-                f"Base Circle Diameter (db): {db:8.2f} mm\n"
-                f"Tooth Height (h):          {ra - rf:8.2f} mm\n"
-                f"Normal Module (mn):        {m:8.2f} mm\n"
-                f"Transverse Module (mt):    {mt:8.2f} mm\n"
-                f"Number of Teeth (z):       {z:8d}\n"
-                f"Pressure Angle:            {pa:8.2f}°\n"
-                f"Helix Angle (β):           {beta:8.2f}°\n"
-                f"Total Twist Angle (θ):     {twist:8.2f}°"
-            )
-            self.lbl_specs.config(text=specs_text)
+            specs_lines = [
+                f"Pitch Diameter (d):        {d:8.2f} mm",
+                f"Outer / Tip Diameter (da): {ra * 2:8.2f} mm",
+                f"Root Diameter (df):        {rf * 2:8.2f} mm",
+                f"Base Circle Diameter (db): {db:8.2f} mm",
+                f"Tooth Height (h):          {ra - rf:8.2f} mm",
+                f"Normal Module (mn):        {m:8.2f} mm",
+                f"Transverse Module (mt):    {mt:8.2f} mm",
+                f"Number of Teeth (z):       {z:8d}",
+                f"Pressure Angle:            {pa:8.2f}°",
+                f"Helix Angle (β):           {beta:8.2f}°",
+                f"Total Twist Angle (θ):     {twist:8.2f}°",
+            ]
+            if hub_mode != "none":
+                base_w = self.spur_h.get() if self.active_tab == "spur" else calc_bevel_parameters(m, z, self.bev_fw.get(), self.bev_pitch_ang.get())["z_height"]
+                total_w = base_w + (2.0 * hub_h if hub_mode == "both sides" else hub_h)
+                specs_lines.append(f"Hub ({hub_mode}):      R={hub_r:.2f} / H={hub_h:.2f} mm")
+                specs_lines.append(f"Total Axial Width:         {total_w:8.2f} mm")
+                btype = self.spur_btype.get() if self.active_tab == "spur" else "circular"
+                bd = self.spur_bd.get() if self.active_tab == "spur" else self.bev_bd.get()
+                if btype != "none" and hub_r <= (bd / 2.0):
+                    specs_lines.append("[!] Hub radius must exceed bore radius")
+                elif hub_r > rf:
+                    specs_lines.append("[!] Hub radius exceeds root radius")
+
+            self.lbl_specs.config(text="\n".join(specs_lines))
 
         elif self.active_tab == "rack":
             m = self.rack_m.get()
@@ -1453,6 +1588,7 @@ class ModernGearApp(tk.Tk):
             try:
                 solid = None
                 if self.active_tab == "spur":
+                    s_hub_type = self.spur_hub_type.get()
                     solid = generate_gear(
                         module=self.spur_m.get(),
                         num_teeth=self.spur_z.get(),
@@ -1466,6 +1602,9 @@ class ModernGearApp(tk.Tk):
                         bore_diameter=self.spur_bd.get(),
                         keyway_width=self.spur_kw_w.get(),
                         keyway_depth=self.spur_kw_d.get(),
+                        hub_type=s_hub_type,
+                        hub_radius=self.spur_hub_r.get() if s_hub_type != "none" else 0.0,
+                        hub_height=self.spur_hub_h.get() if s_hub_type != "none" else 0.0,
                     )
                 elif self.active_tab == "internal":
                     solid = generate_internal_gear(
@@ -1487,6 +1626,7 @@ class ModernGearApp(tk.Tk):
                         helix_angle=self.rack_beta.get(),
                     )
                 elif self.active_tab == "bevel":
+                    b_hub_type = self.bev_hub_type.get()
                     solid = generate_bevel_gear(
                         module=self.bev_m.get(),
                         num_teeth=self.bev_z.get(),
@@ -1495,6 +1635,9 @@ class ModernGearApp(tk.Tk):
                         pressure_angle=self.bev_pa.get(),
                         spiral_angle=self.bev_spiral.get(),
                         bore_diameter=self.bev_bd.get(),
+                        hub_type=b_hub_type,
+                        hub_radius=self.bev_hub_r.get() if b_hub_type != "none" else 0.0,
+                        hub_height=self.bev_hub_h.get() if b_hub_type != "none" else 0.0,
                     )
                 elif self.active_tab == "worm":
                     solid = generate_worm_screw(

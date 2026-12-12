@@ -22,17 +22,21 @@ A standalone engineering CAD application for generating precision gear geometrie
 
 | Tab / Gear Type | Description | Key Parameters |
 |---|---|---|
-| **Spur & Helical** *(Main)* | Cylindrical external gears: straight spur, single helical (left/right hand), and double-helical herringbone. | Module ($m$), Teeth ($z$), Pressure Angle ($\alpha$), Face Width ($H$), Helix Angle ($\beta$), Profile Shift ($x$), Backlash, Bores (Plain, DIN 6885 Keyway, Hex, Square) |
+| **Spur & Helical** *(Main)* | Cylindrical external gears: straight spur, single helical (left/right hand), and double-helical herringbone. | Module ($m$), Teeth ($z$), Pressure Angle ($\alpha$), Face Width ($H$), Helix Angle ($\beta$), Profile Shift ($x$), Backlash, Bores (Plain, DIN 6885 Keyway, Hex, Square), Mounting Hub (One Side / Both Sides, Radius, Height) |
 | **Internal (Ring)** | Annular ring gears with continuous inward-pointing involute teeth. | Module ($m$), Teeth ($z$), Rim Thickness ($t$), Ring Height ($H$), Helix Angle ($\beta$), Backlash Clearance |
 | **Linear Rack** | Linear gear strips with trapezoidal teeth and solid support base plate. | Module ($m$), Teeth Count ($z$), Face Width ($H$), Base Plate Thickness, Helix Angle ($\beta$) |
-| **Bevel Gear** | Conical gears for intersecting 90° shafts, straight or spiral bevel. | Module ($m$), Teeth ($z$), Face Width ($w$), Pitch Cone Angle ($\delta$), Spiral Angle ($\beta_{spiral}$), Bore |
+| **Bevel Gear** | Conical gears for intersecting 90° shafts, straight or spiral bevel. | Module ($m$), Teeth ($z$), Face Width ($w$), Pitch Cone Angle ($\delta$), Spiral Angle ($\beta_{spiral}$), Bore, Back Hub (Radius, Height) |
 | **Worm Screw** | Power-transmission worm screws with standard trapezoidal thread. | Module ($m$), Starts / Threads ($z_1$), Pitch Diameter ($D$), Length ($L$), Pressure Angle ($\alpha$), Bore |
 | **Planetary Set** | Complete meshed planetary assembly: Sun gear, $N$ orbiting Planet gears, and Ring casing. | Module ($m$), Sun Teeth ($Z_s$), Planet Teeth ($Z_p$), Planet Count ($N$), Face Width ($H$), Helix Angle ($\beta$) |
 
 ---
 
-## User Interface & Features (v5.1)
+## User Interface & Features (v5.2)
 
+- **Configurable Gear Hubs (Spur, Helical & Bevel)**:
+  - Add precision cylindrical mounting hubs directly out of the box—no CAD software needed.
+  - Selectable hub mode (`none`, `one side`, `both sides` on Spur/Helical; `back hub` on Bevel) with configurable **Radius** and **Height**.
+  - Through-bores (circular, DIN 6885 keyway, square, hex) automatically cut cleanly through both the gear body and hub(s), with live 2D concentric hub preview and axial width specs.
 - **Dual STEP & STL Multi-Format Export**:
   - Direct 1-click export to native **STEP AP214/242** (B-Rep CAD solid) or **STL** (triangulated 3D printing mesh), or **Both** simultaneously.
   - Automatic file extension synchronization with the file picker and CLI.

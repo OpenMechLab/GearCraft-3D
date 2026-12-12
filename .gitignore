@@ -20,6 +20,11 @@ build_deb/
 *.zip
 *.spec.bak
 
+# Exported CAD test files
+*.step
+*.stp
+*.stl
+
 # OS
 .DS_Store
 Thumbs.db

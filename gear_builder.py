@@ -113,11 +113,17 @@ def create_bore_solid(
     keyway_depth: float = 1.0,
     square_size: Optional[float] = None,
     hex_size: Optional[float] = None,
+    z_min: Optional[float] = None,
+    z_max: Optional[float] = None,
 ) -> Optional[Solid]:
-    """Create the cutting solid tool for the gear bore."""
+    """Create the cutting solid tool for the gear bore across [z_min, z_max]."""
     bore_type = bore_type.lower().strip()
-    cut_height = height * 1.5
-    z_offset = -height * 0.25
+    z0 = 0.0 if z_min is None else float(z_min)
+    z1 = float(height) if z_max is None else float(z_max)
+    span = max(1.0, z1 - z0)
+    margin = max(2.0, span * 0.25)
+    cut_height = span + 2.0 * margin
+    z_offset = z0 - margin
 
     if bore_type in ("none", ""):
         return None
@@ -190,8 +196,11 @@ def generate_gear(
     keyway_depth: float = 1.0,
     square_size: Optional[float] = None,
     hex_size: Optional[float] = None,
+    hub_type: str = "none",
+    hub_radius: float = 0.0,
+    hub_height: float = 0.0,
 ) -> Solid:
-    """Generate a full 3D parametric gear solid (Spur, Helical, or Herringbone)."""
+    """Generate a full 3D parametric gear solid (Spur, Helical, or Herringbone) with optional hub."""
     if num_teeth < 3:
         raise ValueError(f"Number of teeth must be >= 3, got {num_teeth}")
 
@@ -228,8 +237,43 @@ def generate_gear(
     step_angle = 360.0 / num_teeth
     teeth_solids = [tooth_solid.rotate(Axis.Z, i * step_angle) for i in range(num_teeth)]
 
-    hub = Cylinder(radius=rf, height=height, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    gear_solid = hub + teeth_solids
+    core_cyl = Cylinder(radius=rf, height=height, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    gear_solid = core_cyl + teeth_solids
+
+    # Optional mounting hub / boss (Type B one-sided or Type C double-sided)
+    z_min = 0.0
+    z_max = float(height)
+    hub_mode = (hub_type or "none").lower().strip().replace(" ", "_")
+
+    if hub_mode in ("one_side", "both_sides", "single", "double"):
+        if hub_radius <= 0.0:
+            raise ValueError(f"Hub radius must be > 0 when hub is enabled, got {hub_radius}")
+        if hub_height <= 0.0:
+            raise ValueError(f"Hub height must be > 0 when hub is enabled, got {hub_height}")
+        if bore_type.lower().strip() not in ("none", "") and hub_radius <= (bore_diameter / 2.0):
+            raise ValueError(
+                f"Hub radius ({hub_radius:.2f} mm) must be larger than bore radius ({bore_diameter / 2.0:.2f} mm)."
+            )
+
+        # Overlap slightly into core cylinder when hub fits inside root circle for robust OCCT boolean union
+        overlap = min(1.0, height * 0.25) if hub_radius <= (rf - 0.05) else 0.0
+
+        top_hub = Cylinder(
+            radius=hub_radius,
+            height=hub_height + overlap,
+            align=(Align.CENTER, Align.CENTER, Align.MIN),
+        ).translate((0, 0, height - overlap))
+        gear_solid = gear_solid + top_hub
+        z_max = height + hub_height
+
+        if hub_mode in ("both_sides", "double"):
+            bot_hub = Cylinder(
+                radius=hub_radius,
+                height=hub_height + overlap,
+                align=(Align.CENTER, Align.CENTER, Align.MIN),
+            ).translate((0, 0, -hub_height))
+            gear_solid = gear_solid + bot_hub
+            z_min = -hub_height
 
     bore_solid = create_bore_solid(
         bore_type=bore_type,
@@ -239,6 +283,8 @@ def generate_gear(
         keyway_depth=keyway_depth,
         square_size=square_size,
         hex_size=hex_size,
+        z_min=z_min,
+        z_max=z_max,
     )
     if bore_solid is not None:
         gear_solid = gear_solid - bore_solid
@@ -408,8 +454,11 @@ def generate_bevel_gear(
     spiral_angle: float = 0.0,
     bore_type: str = "circular",
     bore_diameter: float = 8.0,
+    hub_type: str = "none",
+    hub_radius: float = 0.0,
+    hub_height: float = 0.0,
 ) -> Solid:
-    """Generate a straight or spiral conical bevel gear."""
+    """Generate a straight or spiral conical bevel gear with optional back hub."""
     geom = calc_bevel_parameters(module, num_teeth, face_width, pitch_angle_deg)
     scale_factor = geom["scale_factor"]
     z_height = geom["z_height"]
@@ -438,14 +487,40 @@ def generate_bevel_gear(
     step_angle = 360.0 / num_teeth
     teeth = [tooth_solid.rotate(Axis.Z, i * step_angle) for i in range(num_teeth)]
 
-    # Conical hub
+    # Conical core
     r_hub_outer = prof_outer["root_radius"]
     r_hub_inner = prof_inner["root_radius"]
-    hub = Solid.make_cone(r_hub_outer, r_hub_inner, z_height).translate((0, 0, 0))
+    core_cone = Solid.make_cone(r_hub_outer, r_hub_inner, z_height).translate((0, 0, 0))
 
-    gear_solid = hub + teeth
+    gear_solid = core_cone + teeth
 
-    bore = create_bore_solid(bore_type, bore_diameter, z_height)
+    z_min = 0.0
+    z_max = float(z_height)
+    hub_mode = (hub_type or "none").lower().strip().replace(" ", "_")
+
+    if hub_mode in ("back_hub", "one_side", "single", "back"):
+        if hub_radius <= 0.0:
+            raise ValueError(f"Hub radius must be > 0 when hub is enabled, got {hub_radius}")
+        if hub_height <= 0.0:
+            raise ValueError(f"Hub height must be > 0 when hub is enabled, got {hub_height}")
+        if bore_type.lower().strip() not in ("none", "") and hub_radius <= (bore_diameter / 2.0):
+            raise ValueError(
+                f"Hub radius ({hub_radius:.2f} mm) must be larger than bore radius ({bore_diameter / 2.0:.2f} mm)."
+            )
+
+        candidate_overlap = min(0.5, z_height * 0.1)
+        r_at_overlap = r_hub_outer + (r_hub_inner - r_hub_outer) * (candidate_overlap / max(z_height, 1e-6))
+        overlap = candidate_overlap if hub_radius <= (r_at_overlap - 0.05) else 0.0
+
+        back_hub = Cylinder(
+            radius=hub_radius,
+            height=hub_height + overlap,
+            align=(Align.CENTER, Align.CENTER, Align.MIN),
+        ).translate((0, 0, -hub_height))
+        gear_solid = gear_solid + back_hub
+        z_min = -hub_height
+
+    bore = create_bore_solid(bore_type, bore_diameter, z_height, z_min=z_min, z_max=z_max)
     if bore is not None:
         gear_solid = gear_solid - bore
 
