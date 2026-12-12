@@ -385,17 +385,7 @@ class ModernGearApp(tk.Tk):
         )
         self.lbl_app_title.pack(side=tk.LEFT)
 
-        # Version indicator in top-right corner
-        self.lbl_version = tk.Label(
-            self.header,
-            text=f"v{APP_VERSION}",
-            font=("Inter", 9, "bold"),
-            fg=self.c["text_muted"],
-            bg=self.c["bg"],
-        )
-        self.lbl_version.pack(side=tk.RIGHT, padx=(12, 0))
-
-        # Pill Settings Button in top-right
+        # Pill Settings Button all the way to the right
         self.btn_settings = PillButton(
             self.header,
             text="⚙ Settings",
@@ -412,6 +402,16 @@ class ModernGearApp(tk.Tk):
             radius=14,
         )
         self.btn_settings.pack(side=tk.RIGHT)
+
+        # Version indicator immediately to the left of Settings
+        self.lbl_version = tk.Label(
+            self.header,
+            text=f"v{APP_VERSION}",
+            font=("Inter", 9, "bold"),
+            fg=self.c["text_muted"],
+            bg=self.c["bg"],
+        )
+        self.lbl_version.pack(side=tk.RIGHT, padx=(0, 12))
 
         # Main Vertical Container
         self.main_container = tk.Frame(self, bg=self.c["bg"])
