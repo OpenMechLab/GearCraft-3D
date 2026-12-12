@@ -137,18 +137,29 @@ def create_bore_solid(
         return bore
 
     elif bore_type == "keyway":
+        if bore_diameter <= 0.0:
+            raise ValueError(f"Bore diameter must be > 0 for keyway bore, got {bore_diameter}")
+        if keyway_width <= 0.0 or keyway_depth <= 0.0:
+            raise ValueError(
+                f"Keyway width ({keyway_width} mm) and depth ({keyway_depth} mm) must be > 0."
+            )
+        if keyway_width >= bore_diameter:
+            raise ValueError(
+                f"Keyway width ({keyway_width:.2f} mm) must be smaller than bore diameter ({bore_diameter:.2f} mm)."
+            )
+        r = bore_diameter / 2.0
         cyl = Cylinder(
-            radius=bore_diameter / 2.0,
+            radius=r,
             height=cut_height,
             align=(Align.CENTER, Align.CENTER, Align.MIN),
         )
-        r = bore_diameter / 2.0
+        # Span from bore center (y=0) to y = r + keyway_depth so corners always merge cleanly with bore wall
         key_box = Box(
             keyway_width,
-            keyway_depth * 2.0,
+            r + keyway_depth,
             cut_height,
-            align=(Align.CENTER, Align.CENTER, Align.MIN),
-        ).translate((0, r, 0))
+            align=(Align.CENTER, Align.MIN, Align.MIN),
+        )
         bore = (cyl + key_box).translate((0, 0, z_offset))
         return bore
 

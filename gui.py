@@ -1085,7 +1085,8 @@ class ModernGearApp(tk.Tk):
 
         for v in (
             self.spur_m, self.spur_z, self.spur_pa, self.spur_h, self.spur_beta,
-            self.spur_x, self.spur_bl, self.spur_bd, self.spur_hub_r, self.spur_hub_h,
+            self.spur_x, self.spur_bl, self.spur_bd, self.spur_kw_w, self.spur_kw_d,
+            self.spur_hub_r, self.spur_hub_h,
         ):
             v.trace_add("write", lambda *args: self._on_params_changed())
 
@@ -1246,16 +1247,33 @@ class ModernGearApp(tk.Tk):
         ttk.Label(parent, text="Bore Type:").grid(row=0, column=0, sticky="w", padx=6, pady=4)
         cb = ttk.Combobox(parent, textvariable=btype_var, values=["none", "circular", "keyway", "square", "hex"], state="readonly", width=10)
         cb.grid(row=0, column=1, sticky="w", padx=6, pady=4)
-        cb.bind("<<ComboboxSelected>>", lambda e: self._on_params_changed())
+        cb.bind("<<ComboboxSelected>>", lambda e: self._on_bore_type_changed())
 
         ttk.Label(parent, text="Bore Diameter (mm):").grid(row=0, column=2, sticky="w", padx=12, pady=4)
-        ttk.Entry(parent, textvariable=bd_var, width=12).grid(row=0, column=3, sticky="w", padx=6, pady=4)
+        self.ent_spur_bd = ttk.Entry(parent, textvariable=bd_var, width=12)
+        self.ent_spur_bd.grid(row=0, column=3, sticky="w", padx=6, pady=4)
 
         ttk.Label(parent, text="Keyway Width (mm):").grid(row=1, column=0, sticky="w", padx=6, pady=4)
-        ttk.Entry(parent, textvariable=kw_w_var, width=12).grid(row=1, column=1, sticky="w", padx=6, pady=4)
+        self.ent_spur_kw_w = ttk.Entry(parent, textvariable=kw_w_var, width=12)
+        self.ent_spur_kw_w.grid(row=1, column=1, sticky="w", padx=6, pady=4)
 
         ttk.Label(parent, text="Keyway Depth (mm):").grid(row=1, column=2, sticky="w", padx=12, pady=4)
-        ttk.Entry(parent, textvariable=kw_d_var, width=12).grid(row=1, column=3, sticky="w", padx=6, pady=4)
+        self.ent_spur_kw_d = ttk.Entry(parent, textvariable=kw_d_var, width=12)
+        self.ent_spur_kw_d.grid(row=1, column=3, sticky="w", padx=6, pady=4)
+
+        self._update_bore_entry_states()
+
+    def _on_bore_type_changed(self):
+        self._update_bore_entry_states()
+        self._on_params_changed()
+
+    def _update_bore_entry_states(self):
+        if hasattr(self, "ent_spur_bd"):
+            btype = self.spur_btype.get()
+            self.ent_spur_bd.config(state="normal" if btype != "none" else "disabled")
+            kw_state = "normal" if btype == "keyway" else "disabled"
+            self.ent_spur_kw_w.config(state=kw_state)
+            self.ent_spur_kw_d.config(state=kw_state)
 
     def _on_hub_mode_changed(self):
         self._update_hub_entry_states()
@@ -1370,12 +1388,42 @@ class ModernGearApp(tk.Tk):
                         width=2,
                     )
 
-                # Center bore
+                # Center bore (circular, keyway, square, or hex)
                 btype = self.spur_btype.get() if self.active_tab == "spur" else "circular"
-                bd = self.spur_bd.get() if self.active_tab == "spur" else self.bev_bd.get()
+                bd = (self.spur_bd.get() if self.active_tab == "spur" else self.bev_bd.get()) if btype != "none" else 0.0
                 if btype != "none" and bd > 0:
-                    b_px = (bd / 2.0) * scale
-                    c.create_oval(cx - b_px, cy - b_px, cx + b_px, cy + b_px, fill=self.c["canvas_bg"], outline=self.c["accent"], width=1.5)
+                    b_r = bd / 2.0
+                    b_px = b_r * scale
+                    if btype == "keyway" and self.active_tab == "spur":
+                        kw_w = self.spur_kw_w.get()
+                        kw_d = self.spur_kw_d.get()
+                        if 0 < kw_w < bd and kw_d > 0:
+                            half_w = kw_w / 2.0
+                            y_int = math.sqrt(max(0.0, b_r * b_r - half_w * half_w))
+                            ang_r = math.atan2(y_int, half_w)
+                            ang_l = math.pi - ang_r
+                            kw_pts = [
+                                cx + half_w * scale, cy - (b_r + kw_d) * scale,
+                                cx - half_w * scale, cy - (b_r + kw_d) * scale,
+                            ]
+                            arc_steps = 40
+                            end_ang = 2.0 * math.pi + ang_r
+                            for k in range(arc_steps + 1):
+                                a = ang_l + (end_ang - ang_l) * (k / arc_steps)
+                                kw_pts.extend([cx + b_px * math.cos(a), cy - b_px * math.sin(a)])
+                            c.create_polygon(kw_pts, fill=self.c["canvas_bg"], outline=self.c["accent"], width=1.5)
+                        else:
+                            c.create_oval(cx - b_px, cy - b_px, cx + b_px, cy + b_px, fill=self.c["canvas_bg"], outline=self.c["accent"], width=1.5)
+                    elif btype == "square":
+                        c.create_rectangle(cx - b_px, cy - b_px, cx + b_px, cy + b_px, fill=self.c["canvas_bg"], outline=self.c["accent"], width=1.5)
+                    elif btype == "hex":
+                        hex_pts = []
+                        for k in range(6):
+                            a = k * math.pi / 3.0
+                            hex_pts.extend([cx + b_px * math.cos(a), cy - b_px * math.sin(a)])
+                        c.create_polygon(hex_pts, fill=self.c["canvas_bg"], outline=self.c["accent"], width=1.5)
+                    else:
+                        c.create_oval(cx - b_px, cy - b_px, cx + b_px, cy + b_px, fill=self.c["canvas_bg"], outline=self.c["accent"], width=1.5)
             else:
                 # Internal ring
                 r_rim = (d / 2.0 + mt * 1.25 + self.int_rim.get()) * scale
@@ -1397,15 +1445,24 @@ class ModernGearApp(tk.Tk):
                 f"Helix Angle (β):           {beta:8.2f}°",
                 f"Total Twist Angle (θ):     {twist:8.2f}°",
             ]
+            if self.active_tab == "spur" and self.spur_btype.get() == "keyway":
+                kw_w = self.spur_kw_w.get()
+                kw_d = self.spur_kw_d.get()
+                bd_val = self.spur_bd.get()
+                specs_lines.append(f"Keyway (W x D):        {kw_w:5.2f} x {kw_d:.2f} mm")
+                if kw_w >= bd_val or kw_w <= 0 or kw_d <= 0:
+                    specs_lines.append("[!] Invalid keyway dimensions")
             if hub_mode != "none":
                 base_w = self.spur_h.get() if self.active_tab == "spur" else calc_bevel_parameters(m, z, self.bev_fw.get(), self.bev_pitch_ang.get())["z_height"]
                 total_w = base_w + (2.0 * hub_h if hub_mode == "both sides" else hub_h)
                 specs_lines.append(f"Hub ({hub_mode}):      R={hub_r:.2f} / H={hub_h:.2f} mm")
                 specs_lines.append(f"Total Axial Width:         {total_w:8.2f} mm")
                 btype = self.spur_btype.get() if self.active_tab == "spur" else "circular"
-                bd = self.spur_bd.get() if self.active_tab == "spur" else self.bev_bd.get()
+                bd = (self.spur_bd.get() if self.active_tab == "spur" else self.bev_bd.get()) if btype != "none" else 0.0
                 if btype != "none" and hub_r <= (bd / 2.0):
                     specs_lines.append("[!] Hub radius must exceed bore radius")
+                elif self.active_tab == "spur" and btype == "keyway" and hub_r <= (bd / 2.0 + self.spur_kw_d.get()):
+                    specs_lines.append("[!] Keyway cuts through hub wall")
                 elif hub_r > rf:
                     specs_lines.append("[!] Hub radius exceeds root radius")
 
@@ -1589,6 +1646,7 @@ class ModernGearApp(tk.Tk):
                 solid = None
                 if self.active_tab == "spur":
                     s_hub_type = self.spur_hub_type.get()
+                    s_btype = self.spur_btype.get()
                     solid = generate_gear(
                         module=self.spur_m.get(),
                         num_teeth=self.spur_z.get(),
@@ -1598,10 +1656,10 @@ class ModernGearApp(tk.Tk):
                         herringbone=self.spur_hb.get(),
                         profile_shift=self.spur_x.get(),
                         backlash=self.spur_bl.get(),
-                        bore_type=self.spur_btype.get(),
-                        bore_diameter=self.spur_bd.get(),
-                        keyway_width=self.spur_kw_w.get(),
-                        keyway_depth=self.spur_kw_d.get(),
+                        bore_type=s_btype,
+                        bore_diameter=self.spur_bd.get() if s_btype != "none" else 0.0,
+                        keyway_width=self.spur_kw_w.get() if s_btype == "keyway" else 0.0,
+                        keyway_depth=self.spur_kw_d.get() if s_btype == "keyway" else 0.0,
                         hub_type=s_hub_type,
                         hub_radius=self.spur_hub_r.get() if s_hub_type != "none" else 0.0,
                         hub_height=self.spur_hub_h.get() if s_hub_type != "none" else 0.0,
