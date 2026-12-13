@@ -28,11 +28,16 @@ A standalone engineering CAD application for generating precision gear geometrie
 | **Bevel Gear** | Conical gears for intersecting 90° shafts, straight or spiral bevel. | Module ($m$), Teeth ($z$), Face Width ($w$), Pitch Cone Angle ($\delta$), Spiral Angle ($\beta_{spiral}$), Bore, Back Hub (Radius, Height) |
 | **Worm Screw** | Power-transmission worm screws with standard trapezoidal thread. | Module ($m$), Starts / Threads ($z_1$), Pitch Diameter ($D$), Length ($L$), Pressure Angle ($\alpha$), Bore |
 | **Planetary Set** | Complete meshed planetary assembly: Sun gear, $N$ orbiting Planet gears, and Ring casing. | Module ($m$), Sun Teeth ($Z_s$), Planet Teeth ($Z_p$), Planet Count ($N$), Face Width ($H$), Helix Angle ($\beta$) |
+| **Timing Pulley** | Standard GT2 (2GT), HTD3M, and HTD5M timing belt pulleys with retaining flanges and exact tangent circular-arc tooth profiles. | Profile (`GT2`, `HTD3M`, `HTD5M`), Teeth ($z$), Belt Width ($W$), Bores (Plain, Keyway, Hex, Square), Mounting Hub (One Side / Both Sides, Radius, Height) |
 
 ---
 
-## User Interface & Features (v5.2)
+## User Interface & Features (v5.3)
 
+- **Timing Pulleys (`GT2`, `HTD3M`, `HTD5M`)**:
+  - Mathematically exact C¹-tangent circular-arc groove profiles with proper pitch-line differential (PLD), retaining flanges, and watertight B-Rep extrusion.
+  - Full bore options (`circular`, `keyway`, `square`, `hex`, `none`) and optional mounting hubs (`one side` / `both sides`, **Radius** & **Height**) matching spur/helical gear behavior.
+  - Dedicated 2D axial cross-section preview showing flanges, belt groove width, `OD` / `PD` / `RD` lines, hub extensions, and through-bore/keyway channel.
 - **Configurable Gear Hubs (Spur, Helical & Bevel)**:
   - Add precision cylindrical mounting hubs directly out of the box—no CAD software needed.
   - Selectable hub mode (`none`, `one side`, `both sides` on Spur/Helical; `back hub` on Bevel) with configurable **Radius** and **Height**.

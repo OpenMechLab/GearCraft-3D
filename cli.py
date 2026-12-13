@@ -32,6 +32,7 @@ try:
         generate_bevel_gear,
         generate_worm_screw,
         generate_planetary_system,
+        generate_timing_pulley,
         export_gear_to_step,
         export_gear_to_stl,
     )
@@ -52,6 +53,7 @@ except ImportError:
         generate_bevel_gear,
         generate_worm_screw,
         generate_planetary_system,
+        generate_timing_pulley,
         export_gear_to_step,
         export_gear_to_stl,
     )
@@ -138,6 +140,20 @@ def create_parser():
     p_plan.add_argument("-b", "--helix", type=float, default=0.0, help="Helix angle (deg)")
     p_plan.add_argument("-o", "--output", type=str, default="planetary_set.step")
 
+    # 7. Timing Pulley (GT2, HTD3M, HTD5M)
+    p_pul = subparsers.add_parser("pulley", help="Timing belt pulley (GT2, HTD3M, HTD5M)")
+    p_pul.add_argument("-t", "--type", dest="pulley_type", type=str, default="GT2", choices=["GT2", "HTD3M", "HTD5M"], help="Timing belt tooth profile")
+    p_pul.add_argument("-z", "--teeth", type=int, default=20, help="Number of teeth")
+    p_pul.add_argument("-w", "--belt-width", type=float, default=6.0, help="Belt groove width (mm)")
+    p_pul.add_argument("--bore-type", type=str, default="circular", choices=["none", "circular", "keyway", "square", "hex"])
+    p_pul.add_argument("-d", "--bore-diameter", type=float, default=5.0)
+    p_pul.add_argument("--keyway-width", type=float, default=2.0)
+    p_pul.add_argument("--keyway-depth", type=float, default=1.0)
+    p_pul.add_argument("--hub", type=str, default="none", choices=["none", "one_side", "both_sides"], help="Mounting hub type")
+    p_pul.add_argument("--hub-radius", type=float, default=8.0, help="Hub radius (mm)")
+    p_pul.add_argument("--hub-height", type=float, default=6.0, help="Hub height extending from flange (mm)")
+    p_pul.add_argument("-o", "--output", type=str, default="timing_pulley.step")
+
     return parser
 
 
@@ -145,7 +161,7 @@ def main():
     parser = create_parser()
 
     # Backwards compatibility: if user ran with legacy top-level args (like -m, --teeth without subcommand)
-    valid_subcmds = {"spur", "internal", "rack", "bevel", "worm", "planetary", "-h", "--help"}
+    valid_subcmds = {"spur", "internal", "rack", "bevel", "worm", "planetary", "pulley", "-h", "--help"}
     if len(sys.argv) > 1 and sys.argv[1] not in valid_subcmds:
         sys.argv.insert(1, "spur")
 
@@ -226,6 +242,19 @@ def main():
             num_planets=args.num_planets,
             height=args.height,
             helix_angle=args.helix,
+        )
+    elif args.gear_type == "pulley":
+        solid = generate_timing_pulley(
+            pulley_type=args.pulley_type,
+            num_teeth=args.teeth,
+            belt_width=args.belt_width,
+            bore_type=args.bore_type,
+            bore_diameter=args.bore_diameter,
+            keyway_width=args.keyway_width,
+            keyway_depth=args.keyway_depth,
+            hub_type=args.hub,
+            hub_radius=args.hub_radius,
+            hub_height=args.hub_height,
         )
 
     out_path = os.path.abspath(args.output)

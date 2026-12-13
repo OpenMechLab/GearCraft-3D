@@ -43,6 +43,8 @@ try:
         calc_bevel_parameters,
         calculate_planetary_teeth,
         calculate_planet_positions,
+        TIMING_PULLEY_SPECS,
+        calc_timing_pulley_parameters,
     )
     from .gear_builder import (
         generate_gear,
@@ -51,6 +53,7 @@ try:
         generate_bevel_gear,
         generate_worm_screw,
         generate_planetary_system,
+        generate_timing_pulley,
         export_gear_to_step,
         export_gear_to_stl,
     )
@@ -71,6 +74,8 @@ except ImportError:
         calc_bevel_parameters,
         calculate_planetary_teeth,
         calculate_planet_positions,
+        TIMING_PULLEY_SPECS,
+        calc_timing_pulley_parameters,
     )
     from gear_builder import (
         generate_gear,
@@ -79,13 +84,14 @@ except ImportError:
         generate_bevel_gear,
         generate_worm_screw,
         generate_planetary_system,
+        generate_timing_pulley,
         export_gear_to_step,
         export_gear_to_stl,
     )
     try:
         from __init__ import __version__ as APP_VERSION
     except ImportError:
-        APP_VERSION = "5.2.0"
+        APP_VERSION = "5.3.0"
 
 # Antigravity Palettes:
 # - Dark: Deep obsidian slate with glowing indigo
@@ -438,12 +444,13 @@ class ModernGearApp(tk.Tk):
         self.tab_bar_frame.pack(fill=tk.X, padx=10, pady=(10, 0))
 
         tab_specs = [
-            ("spur", "Spur & Helical", 145),
-            ("internal", "Internal Ring", 130),
-            ("rack", "Rack Gear", 110),
-            ("bevel", "Bevel Gear", 115),
-            ("worm", "Worm Screw", 120),
-            ("planetary", "Planetary Set", 135),
+            ("spur", "Spur & Helical", 125),
+            ("internal", "Internal Ring", 115),
+            ("rack", "Rack Gear", 95),
+            ("bevel", "Bevel Gear", 100),
+            ("worm", "Worm Screw", 105),
+            ("planetary", "Planetary Set", 115),
+            ("pulley", "Timing Pulley", 120),
         ]
 
         self.tab_buttons = {}
@@ -500,6 +507,11 @@ class ModernGearApp(tk.Tk):
         self.tab_plan = tk.Frame(self.tab_content, bg=self.c["frame_bg"])
         self.tab_frames["planetary"] = self.tab_plan
         self._build_tab_planetary()
+
+        # Tab 7: Timing Pulley
+        self.tab_pulley = tk.Frame(self.tab_content, bg=self.c["frame_bg"])
+        self.tab_frames["pulley"] = self.tab_pulley
+        self._build_tab_pulley()
 
         # Display initial tab
         self._select_tab("spur")
@@ -1247,6 +1259,110 @@ class ModernGearApp(tk.Tk):
             v.trace_add("write", lambda *args: self._on_params_changed())
 
     # ------------------------------------------------------------------------
+    # TAB 7: TIMING PULLEY (GT2, HTD3M, HTD5M)
+    # ------------------------------------------------------------------------
+    def _build_tab_pulley(self):
+        f = self.tab_pulley
+        self.pul_type = tk.StringVar(value="GT2")
+        self.pul_z = tk.IntVar(value=20)
+        self.pul_width = tk.DoubleVar(value=6.0)
+
+        # Bore vars (default circular, same options and behavior as gears)
+        self.pul_btype = tk.StringVar(value="circular")
+        self.pul_bd = tk.DoubleVar(value=5.0)
+        self.pul_kw_w = tk.DoubleVar(value=2.0)
+        self.pul_kw_d = tk.DoubleVar(value=1.0)
+
+        # Hub vars (same options and behavior as gears)
+        self.pul_hub_type = tk.StringVar(value="none")
+        self.pul_hub_r = tk.DoubleVar(value=8.0)
+        self.pul_hub_h = tk.DoubleVar(value=6.0)
+
+        geom = ttk.LabelFrame(f, text=" Timing Pulley Parameters ")
+        geom.pack(fill=tk.X, pady=(0, 6))
+
+        ttk.Label(geom, text="Pulley Type:").grid(row=0, column=0, sticky="w", padx=6, pady=4)
+        cb_ptype = ttk.Combobox(
+            geom,
+            textvariable=self.pul_type,
+            values=["GT2", "HTD3M", "HTD5M"],
+            state="readonly",
+            width=10,
+        )
+        cb_ptype.grid(row=0, column=1, sticky="w", padx=6, pady=4)
+        cb_ptype.bind("<<ComboboxSelected>>", lambda e: self._on_pulley_type_changed())
+
+        ttk.Label(geom, text="Teeth (z):").grid(row=0, column=2, sticky="w", padx=12, pady=4)
+        ttk.Entry(geom, textvariable=self.pul_z, width=12).grid(row=0, column=3, sticky="w", padx=6, pady=4)
+
+        ttk.Label(geom, text="Belt Width (mm):").grid(row=1, column=0, sticky="w", padx=6, pady=4)
+        ttk.Entry(geom, textvariable=self.pul_width, width=12).grid(row=1, column=1, sticky="w", padx=6, pady=4)
+
+        # Side-by-side Center Shaft & Bore + Pulley Hub
+        self.pul_bore_hub_row = tk.Frame(f, bg=self.c["frame_bg"])
+        self.pul_bore_hub_row.pack(fill=tk.X)
+
+        bore = ttk.LabelFrame(self.pul_bore_hub_row, text=" Center Shaft & Bore ")
+        bore.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 6))
+
+        ttk.Label(bore, text="Bore Type:").grid(row=0, column=0, sticky="w", padx=6, pady=4)
+        cb_pb = ttk.Combobox(
+            bore,
+            textvariable=self.pul_btype,
+            values=["none", "circular", "keyway", "square", "hex"],
+            state="readonly",
+            width=10,
+        )
+        cb_pb.grid(row=0, column=1, sticky="w", padx=6, pady=4)
+        cb_pb.bind("<<ComboboxSelected>>", lambda e: self._on_bore_type_changed())
+
+        ttk.Label(bore, text="Bore Diameter (mm):").grid(row=0, column=2, sticky="w", padx=12, pady=4)
+        self.ent_pul_bd = ttk.Entry(bore, textvariable=self.pul_bd, width=12)
+        self.ent_pul_bd.grid(row=0, column=3, sticky="w", padx=6, pady=4)
+
+        ttk.Label(bore, text="Keyway Width (mm):").grid(row=1, column=0, sticky="w", padx=6, pady=4)
+        self.ent_pul_kw_w = ttk.Entry(bore, textvariable=self.pul_kw_w, width=12)
+        self.ent_pul_kw_w.grid(row=1, column=1, sticky="w", padx=6, pady=4)
+
+        ttk.Label(bore, text="Keyway Depth (mm):").grid(row=1, column=2, sticky="w", padx=12, pady=4)
+        self.ent_pul_kw_d = ttk.Entry(bore, textvariable=self.pul_kw_d, width=12)
+        self.ent_pul_kw_d.grid(row=1, column=3, sticky="w", padx=6, pady=4)
+
+        hub_lf = ttk.LabelFrame(self.pul_bore_hub_row, text=" Pulley Hub ")
+        hub_lf.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        ttk.Label(hub_lf, text="Hub:").grid(row=0, column=0, sticky="w", padx=6, pady=4)
+        cb_phub = ttk.Combobox(
+            hub_lf,
+            textvariable=self.pul_hub_type,
+            values=["none", "one side", "both sides"],
+            state="readonly",
+            width=10,
+        )
+        cb_phub.grid(row=0, column=1, sticky="w", padx=6, pady=4)
+        cb_phub.bind("<<ComboboxSelected>>", lambda e: self._on_hub_mode_changed())
+
+        ttk.Label(hub_lf, text="Radius (mm):").grid(row=0, column=2, sticky="w", padx=10, pady=4)
+        self.ent_pul_hub_r = ttk.Entry(hub_lf, textvariable=self.pul_hub_r, width=10)
+        self.ent_pul_hub_r.grid(row=0, column=3, sticky="w", padx=6, pady=4)
+
+        ttk.Label(hub_lf, text="Height (mm):").grid(row=1, column=0, sticky="w", padx=6, pady=4)
+        self.ent_pul_hub_h = ttk.Entry(hub_lf, textvariable=self.pul_hub_h, width=10)
+        self.ent_pul_hub_h.grid(row=1, column=1, sticky="w", padx=6, pady=4)
+
+        self._update_bore_entry_states()
+        self._update_hub_entry_states()
+
+        for v in (self.pul_z, self.pul_width, self.pul_bd, self.pul_kw_w, self.pul_kw_d, self.pul_hub_r, self.pul_hub_h):
+            v.trace_add("write", lambda *args: self._on_params_changed())
+
+    def _on_pulley_type_changed(self):
+        ptype = self.pul_type.get()
+        if ptype in TIMING_PULLEY_SPECS:
+            self.pul_width.set(TIMING_PULLEY_SPECS[ptype]["default_belt_width"])
+        self._on_params_changed()
+
+    # ------------------------------------------------------------------------
     # FORM ROW & BORE BUILDERS
     # ------------------------------------------------------------------------
     def _add_row(self, parent, row_idx, l1, v1, l2=None, v2=None):
@@ -1290,6 +1406,12 @@ class ModernGearApp(tk.Tk):
             kw_state = "normal" if btype == "keyway" else "disabled"
             self.ent_spur_kw_w.config(state=kw_state)
             self.ent_spur_kw_d.config(state=kw_state)
+        if hasattr(self, "ent_pul_bd"):
+            pbtype = self.pul_btype.get()
+            self.ent_pul_bd.config(state="normal" if pbtype != "none" else "disabled")
+            pkw_state = "normal" if pbtype == "keyway" else "disabled"
+            self.ent_pul_kw_w.config(state=pkw_state)
+            self.ent_pul_kw_d.config(state=pkw_state)
 
     def _on_hub_mode_changed(self):
         self._update_hub_entry_states()
@@ -1304,6 +1426,10 @@ class ModernGearApp(tk.Tk):
             state = "normal" if self.bev_hub_type.get() != "none" else "disabled"
             self.ent_bev_hub_r.config(state=state)
             self.ent_bev_hub_h.config(state=state)
+        if hasattr(self, "ent_pul_hub_r") and hasattr(self, "ent_pul_hub_h"):
+            state = "normal" if self.pul_hub_type.get() != "none" else "disabled"
+            self.ent_pul_hub_r.config(state=state)
+            self.ent_pul_hub_h.config(state=state)
 
     # ------------------------------------------------------------------------
     # REAL-TIME 2D PROFILE PREVIEW & HIGH-VISIBILITY ENGINEERING SPECS
@@ -1578,6 +1704,130 @@ class ModernGearApp(tk.Tk):
             )
             self.lbl_specs.config(text=specs_text)
 
+        elif self.active_tab == "pulley":
+            ptype = self.pul_type.get()
+            z = self.pul_z.get()
+            belt_w = self.pul_width.get()
+            params = calc_timing_pulley_parameters(ptype, z, belt_w)
+
+            r_flange = params["flange_radius"]
+            r_od = params["outer_radius"]
+            r_root = params["root_radius"]
+            flange_t = params["flange_thickness"]
+            pul_w = params["total_pulley_width"]
+
+            hub_mode = self.pul_hub_type.get()
+            hub_r = self.pul_hub_r.get() if hub_mode != "none" else 0.0
+            hub_h = self.pul_hub_h.get() if hub_mode != "none" else 0.0
+
+            btype = self.pul_btype.get()
+            bd = self.pul_bd.get() if btype != "none" else 0.0
+            kw_w = self.pul_kw_w.get() if btype == "keyway" else 0.0
+            kw_d = self.pul_kw_d.get() if btype == "keyway" else 0.0
+
+            total_axial = pul_w + (2.0 * hub_h if hub_mode == "both sides" else hub_h)
+            max_r = max(r_flange, hub_r)
+            scale = min((w - 50) / max(total_axial, 1.0), (h - 50) / max(2.0 * max_r, 1.0))
+
+            z_left = -hub_h if hub_mode == "both sides" else 0.0
+            x_center_offset = cx - (z_left + total_axial / 2.0) * scale
+
+            def zx(z_val):
+                return x_center_offset + z_val * scale
+
+            # Optional hub(s)
+            if hub_mode != "none" and hub_r > 0 and hub_h > 0:
+                c.create_rectangle(
+                    zx(pul_w), cy - hub_r * scale, zx(pul_w + hub_h), cy + hub_r * scale,
+                    fill=self.c["input_bg"], outline=self.c["hub_circle"], width=2,
+                )
+                if hub_mode == "both sides":
+                    c.create_rectangle(
+                        zx(-hub_h), cy - hub_r * scale, zx(0.0), cy + hub_r * scale,
+                        fill=self.c["input_bg"], outline=self.c["hub_circle"], width=2,
+                    )
+
+            # Bottom & top retaining flanges
+            c.create_rectangle(
+                zx(0.0), cy - r_flange * scale, zx(flange_t), cy + r_flange * scale,
+                fill=self.c["surface_bg"], outline=self.c["accent"], width=1.5,
+            )
+            c.create_rectangle(
+                zx(flange_t + belt_w), cy - r_flange * scale, zx(pul_w), cy + r_flange * scale,
+                fill=self.c["surface_bg"], outline=self.c["accent"], width=1.5,
+            )
+
+            # Toothed belt section (OD body + root dashed guide)
+            c.create_rectangle(
+                zx(flange_t), cy - r_od * scale, zx(flange_t + belt_w), cy + r_od * scale,
+                fill=self.c["surface_bg"], outline=self.c["success"], width=1.5,
+            )
+            c.create_line(
+                zx(flange_t), cy - r_root * scale, zx(flange_t + belt_w), cy - r_root * scale,
+                fill=self.c["base_circle"], dash=(3, 3), width=1,
+            )
+            c.create_line(
+                zx(flange_t), cy + r_root * scale, zx(flange_t + belt_w), cy + r_root * scale,
+                fill=self.c["base_circle"], dash=(3, 3), width=1,
+            )
+            # Pitch diameter dashed guide
+            r_p = params["pitch_radius"]
+            c.create_line(
+                zx(flange_t), cy - r_p * scale, zx(flange_t + belt_w), cy - r_p * scale,
+                fill=self.c["pitch_circle"], dash=(4, 4), width=1,
+            )
+            c.create_line(
+                zx(flange_t), cy + r_p * scale, zx(flange_t + belt_w), cy + r_p * scale,
+                fill=self.c["pitch_circle"], dash=(4, 4), width=1,
+            )
+
+            # Center bore channel (cross-section view)
+            if btype != "none" and bd > 0:
+                b_r = bd / 2.0
+                c.create_rectangle(
+                    zx(z_left), cy - b_r * scale, zx(z_left + total_axial), cy + b_r * scale,
+                    fill=self.c["canvas_bg"], outline=self.c["accent"], width=1.5,
+                )
+                if btype == "keyway" and kw_d > 0:
+                    c.create_rectangle(
+                        zx(z_left), cy - (b_r + kw_d) * scale, zx(z_left + total_axial), cy - b_r * scale,
+                        fill=self.c["canvas_bg"], outline=self.c["accent"], width=1, dash=(2, 2),
+                    )
+
+            # Subtle centerline
+            c.create_line(
+                zx(z_left) - 10, cy, zx(z_left + total_axial) + 10, cy,
+                fill=self.c["text_muted"], dash=(6, 4), width=1,
+            )
+
+            specs_lines = [
+                f"Pulley Profile:            {TIMING_PULLEY_SPECS[ptype]['name']:>11s}",
+                f"Tooth Pitch (p):           {params['pitch']:8.2f} mm",
+                f"Number of Teeth (z):       {z:8d}",
+                f"Pitch Diameter (PD):       {params['pitch_diameter']:8.3f} mm",
+                f"Outer Diameter (OD):       {params['outer_diameter']:8.3f} mm",
+                f"Root Diameter (RD):        {params['root_diameter']:8.3f} mm",
+                f"Flange Diameter:           {params['flange_diameter']:8.3f} mm",
+                f"Belt Width (W):            {belt_w:8.2f} mm",
+                f"Pulley Body Width:         {pul_w:8.2f} mm",
+                f"Bore ({btype}):            {bd:8.2f} mm" if btype != "none" else "Bore:                          none",
+            ]
+            if btype == "keyway":
+                specs_lines.append(f"Keyway (W x D):        {kw_w:5.2f} x {kw_d:.2f} mm")
+                if kw_w >= bd or kw_w <= 0 or kw_d <= 0:
+                    specs_lines.append("[!] Invalid keyway dimensions")
+            if hub_mode != "none":
+                specs_lines.append(f"Hub ({hub_mode}):      R={hub_r:.2f} / H={hub_h:.2f} mm")
+                specs_lines.append(f"Total Axial Width:         {total_axial:8.2f} mm")
+                if btype != "none" and hub_r <= (bd / 2.0):
+                    specs_lines.append("[!] Hub radius must exceed bore radius")
+                elif btype == "keyway" and hub_r <= (bd / 2.0 + kw_d):
+                    specs_lines.append("[!] Keyway cuts through hub wall")
+            if btype != "none" and (bd / 2.0) >= r_root:
+                specs_lines.append("[!] Bore radius exceeds root radius")
+
+            self.lbl_specs.config(text="\n".join(specs_lines))
+
     # ------------------------------------------------------------------------
     # FILE EXPORT ACTIONS
     # ------------------------------------------------------------------------
@@ -1730,6 +1980,21 @@ class ModernGearApp(tk.Tk):
                         num_planets=self.plan_num.get(),
                         height=self.plan_h.get(),
                         helix_angle=self.plan_beta.get(),
+                    )
+                elif self.active_tab == "pulley":
+                    p_hub_type = self.pul_hub_type.get()
+                    p_btype = self.pul_btype.get()
+                    solid = generate_timing_pulley(
+                        pulley_type=self.pul_type.get(),
+                        num_teeth=self.pul_z.get(),
+                        belt_width=self.pul_width.get(),
+                        bore_type=p_btype,
+                        bore_diameter=self.pul_bd.get() if p_btype != "none" else 0.0,
+                        keyway_width=self.pul_kw_w.get() if p_btype == "keyway" else 0.0,
+                        keyway_depth=self.pul_kw_d.get() if p_btype == "keyway" else 0.0,
+                        hub_type=p_hub_type,
+                        hub_radius=self.pul_hub_r.get() if p_hub_type != "none" else 0.0,
+                        hub_height=self.pul_hub_h.get() if p_hub_type != "none" else 0.0,
                     )
 
                 base, curr_ext = os.path.splitext(out_path)

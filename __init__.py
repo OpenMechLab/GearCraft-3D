@@ -3,7 +3,7 @@ GearCraft — Standalone Parametric Gear Generator & STEP/STL Exporter.
 Adapted from FreeCAD GearWorkBench.
 """
 
-__version__ = "5.2.0"
+__version__ = "5.3.0"
 
 from .gear_math import (
     calc_pitch_diameter,
@@ -20,6 +20,9 @@ from .gear_math import (
     calc_bevel_parameters,
     calculate_planetary_teeth,
     calculate_planet_positions,
+    TIMING_PULLEY_SPECS,
+    calc_timing_pulley_parameters,
+    generate_timing_pulley_groove_2d,
 )
 from .gear_builder import (
     generate_gear,
@@ -29,6 +32,7 @@ from .gear_builder import (
     generate_worm_screw,
     generate_planetary_system,
     generate_cycloid_gear,
+    generate_timing_pulley,
     export_gear_to_step,
     export_gear_to_stl,
 )
@@ -55,6 +59,10 @@ __all__ = [
     "generate_worm_screw",
     "generate_planetary_system",
     "generate_cycloid_gear",
+    "TIMING_PULLEY_SPECS",
+    "calc_timing_pulley_parameters",
+    "generate_timing_pulley_groove_2d",
+    "generate_timing_pulley",
     "export_gear_to_step",
     "export_gear_to_stl",
 ]

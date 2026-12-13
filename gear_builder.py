@@ -41,6 +41,8 @@ try:
         calc_internal_root_diameter,
         calculate_planetary_teeth,
         calculate_planet_positions,
+        calc_timing_pulley_parameters,
+        generate_timing_pulley_groove_2d,
     )
 except ImportError:
     from gear_math import (
@@ -53,6 +55,8 @@ except ImportError:
         calc_internal_root_diameter,
         calculate_planetary_teeth,
         calculate_planet_positions,
+        calc_timing_pulley_parameters,
+        generate_timing_pulley_groove_2d,
     )
 
 
@@ -712,6 +716,133 @@ def generate_cycloid_gear(
         gear_solid = gear_solid - bore
 
     return gear_solid
+
+
+# ============================================================================
+# 8. TIMING PULLEY BUILDER (GT2, HTD3M, HTD5M)
+# ============================================================================
+
+def generate_timing_pulley(
+    pulley_type: str = "GT2",
+    num_teeth: int = 20,
+    belt_width: float = 6.0,
+    bore_type: str = "circular",
+    bore_diameter: float = 5.0,
+    keyway_width: float = 2.0,
+    keyway_depth: float = 1.0,
+    square_size: Optional[float] = None,
+    hex_size: Optional[float] = None,
+    hub_type: str = "none",
+    hub_radius: float = 0.0,
+    hub_height: float = 0.0,
+) -> Solid:
+    """
+    Generate a watertight 3D timing pulley (GT2, HTD3M, or HTD5M) with retaining flanges,
+    optional mounting hub (one side / both sides), and full through-bore.
+    """
+    params = calc_timing_pulley_parameters(pulley_type, num_teeth, belt_width)
+    r_od = params["outer_radius"]
+    r_flange = params["flange_radius"]
+    flange_t = params["flange_thickness"]
+    total_pulley_w = params["total_pulley_width"]
+
+    groove_base = generate_timing_pulley_groove_2d(params["pulley_type"], r_od)
+    step_ang = (2.0 * math.pi) / num_teeth
+
+    # Build continuous closed perimeter for all tooth grooves and OD lands
+    perimeter_pts: List[Vector] = []
+    for i in range(num_teeth):
+        ang_offset = i * step_ang
+        ca = math.cos(ang_offset)
+        sa = math.sin(ang_offset)
+
+        for gx, gy in groove_base:
+            # Rotate (gx, gy) clockwise by ang_offset around Z
+            rx = gx * ca + gy * sa
+            ry = -gx * sa + gy * ca
+            perimeter_pts.append(Vector(rx, ry, 0.0))
+
+        # Add midpoint on the outer tooth land between this groove and the next
+        if i < num_teeth:
+            last_x, last_y = groove_base[-1]
+            ang_end = math.atan2(last_x, last_y)
+            first_x, first_y = groove_base[0]
+            ang_next_start = step_ang + math.atan2(first_x, first_y)
+            if ang_next_start > ang_end + 1e-4:
+                mid_ang = (ang_end + ang_next_start) / 2.0 + ang_offset
+                perimeter_pts.append(Vector(r_od * math.sin(mid_ang), r_od * math.cos(mid_ang), 0.0))
+
+    perimeter_pts.append(perimeter_pts[0])
+    pulley_wire = Wire.make_polygon(perimeter_pts)
+    pulley_face = Face(pulley_wire)
+
+    # Slight overlap into flanges ensures clean, zero-sliver OCCT boolean fusion
+    flange_overlap = min(0.2, flange_t * 0.25)
+    toothed_body = Solid.extrude(pulley_face, Vector(0, 0, belt_width + 2.0 * flange_overlap)).translate(
+        (0, 0, flange_t - flange_overlap)
+    )
+
+    bot_flange = Cylinder(
+        radius=r_flange,
+        height=flange_t,
+        align=(Align.CENTER, Align.CENTER, Align.MIN),
+    )
+    top_flange = Cylinder(
+        radius=r_flange,
+        height=flange_t,
+        align=(Align.CENTER, Align.CENTER, Align.MIN),
+    ).translate((0, 0, flange_t + belt_width))
+
+    pulley_solid = toothed_body + bot_flange + top_flange
+
+    # Optional mounting hub / boss (one side or both sides)
+    z_min = 0.0
+    z_max = float(total_pulley_w)
+    hub_mode = (hub_type or "none").lower().strip().replace(" ", "_")
+
+    if hub_mode in ("one_side", "both_sides", "single", "double"):
+        if hub_radius <= 0.0:
+            raise ValueError(f"Hub radius must be > 0 when hub is enabled, got {hub_radius}")
+        if hub_height <= 0.0:
+            raise ValueError(f"Hub height must be > 0 when hub is enabled, got {hub_height}")
+        if bore_type.lower().strip() not in ("none", "") and hub_radius <= (bore_diameter / 2.0):
+            raise ValueError(
+                f"Hub radius ({hub_radius:.2f} mm) must be larger than bore radius ({bore_diameter / 2.0:.2f} mm)."
+            )
+
+        hub_overlap = min(0.5, flange_t * 0.5)
+        top_hub = Cylinder(
+            radius=hub_radius,
+            height=hub_height + hub_overlap,
+            align=(Align.CENTER, Align.CENTER, Align.MIN),
+        ).translate((0, 0, total_pulley_w - hub_overlap))
+        pulley_solid = pulley_solid + top_hub
+        z_max = total_pulley_w + hub_height
+
+        if hub_mode in ("both_sides", "double"):
+            bot_hub = Cylinder(
+                radius=hub_radius,
+                height=hub_height + hub_overlap,
+                align=(Align.CENTER, Align.CENTER, Align.MIN),
+            ).translate((0, 0, -hub_height))
+            pulley_solid = pulley_solid + bot_hub
+            z_min = -hub_height
+
+    bore_solid = create_bore_solid(
+        bore_type=bore_type,
+        bore_diameter=bore_diameter,
+        height=total_pulley_w,
+        keyway_width=keyway_width,
+        keyway_depth=keyway_depth,
+        square_size=square_size,
+        hex_size=hex_size,
+        z_min=z_min,
+        z_max=z_max,
+    )
+    if bore_solid is not None:
+        pulley_solid = pulley_solid - bore_solid
+
+    return pulley_solid
 
 
 # ============================================================================
