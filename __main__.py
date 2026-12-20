@@ -13,11 +13,10 @@ import glob
 try:
     import build123d
 except ModuleNotFoundError:
-    candidates = [
-        os.path.expanduser("~/.local/lib/python3.12/site-packages"),
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gear_env", "lib", "python3.12", "site-packages"),
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "venv", "lib", "python3.12", "site-packages"),
-    ]
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    candidates = []
+    candidates.extend(glob.glob(os.path.join(base_dir, "venv", "lib", "python*", "site-packages")))
+    candidates.extend(glob.glob(os.path.join(base_dir, "..", "gear_env", "lib", "python*", "site-packages")))
     candidates.extend(glob.glob(os.path.expanduser("~/.local/lib/python*/site-packages")))
     candidates.extend(glob.glob(os.path.expanduser("~/.local/lib/python*/dist-packages")))
 

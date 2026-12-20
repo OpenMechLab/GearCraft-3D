@@ -32,8 +32,10 @@ A standalone engineering CAD application for generating precision gear geometrie
 
 ---
 
-## User Interface & Features (v5.3)
+## User Interface & Features (v5.4)
 
+- **Smooth Curvilinear Helical & Herringbone Geometry**:
+  - Multi-section smooth B-spline lofting (`ruled=False`) for single-helical, double-helical herringbone, and internal-helical gears—eliminating mid-face ruled splits on steep helix angles.
 - **Timing Pulleys (`GT2`, `HTD3M`, `HTD5M`)**:
   - Mathematically exact C¹-tangent circular-arc groove profiles with proper pitch-line differential (PLD), retaining flanges, and watertight B-Rep extrusion.
   - Full bore options (`circular`, `keyway`, `square`, `hex`, `none`) and optional mounting hubs (`one side` / `both sides`, **Radius** & **Height**) matching spur/helical gear behavior.

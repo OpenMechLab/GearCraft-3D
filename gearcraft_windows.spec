@@ -17,12 +17,15 @@ hiddenimports = [
     'tkinter.messagebox',
 ]
 
-# Collect all dynamic libraries and data for build123d, OCP, and lib3mf
-for pkg in ['build123d', 'OCP', 'lib3mf']:
-    tmp = collect_all(pkg)
-    datas += tmp[0]
-    binaries += tmp[1]
-    hiddenimports += tmp[2]
+# Collect all dynamic libraries and data for build123d, OCP / nanocct, and lib3mf
+for pkg in ['build123d', 'OCP', 'nanocct', 'lib3mf']:
+    try:
+        tmp = collect_all(pkg)
+        datas += tmp[0]
+        binaries += tmp[1]
+        hiddenimports += tmp[2]
+    except Exception:
+        pass
 
 current_dir = os.path.abspath(SPECPATH)
 

@@ -235,15 +235,35 @@ def generate_gear(
 
     if herringbone and abs(helix_angle) > 1e-6:
         half_twist = total_twist_deg / 2.0
-        w_bot = make_tooth_wire(profile_2d, z=0.0, rotation_deg=0.0)
-        w_mid = make_tooth_wire(profile_2d, z=height / 2.0, rotation_deg=half_twist)
-        w_top = make_tooth_wire(profile_2d, z=height, rotation_deg=0.0)
-        tooth_solid = Solid.make_loft([w_bot, w_mid, w_top], ruled=True)
+        n_half = max(5, min(17, int(math.ceil(abs(half_twist) / 5.0)) + 1))
+        lower_wires = [
+            make_tooth_wire(
+                profile_2d,
+                z=(height / 2.0) * (k / (n_half - 1)),
+                rotation_deg=half_twist * (k / (n_half - 1)),
+            )
+            for k in range(n_half)
+        ]
+        upper_wires = [
+            make_tooth_wire(
+                profile_2d,
+                z=(height / 2.0) + (height / 2.0) * (k / (n_half - 1)),
+                rotation_deg=half_twist * (1.0 - k / (n_half - 1)),
+            )
+            for k in range(n_half)
+        ]
+        tooth_solid = Solid.make_loft(lower_wires, ruled=False) + Solid.make_loft(upper_wires, ruled=False)
     elif abs(helix_angle) > 1e-6:
-        w_bot = make_tooth_wire(profile_2d, z=0.0, rotation_deg=0.0)
-        w_mid = make_tooth_wire(profile_2d, z=height / 2.0, rotation_deg=total_twist_deg / 2.0)
-        w_top = make_tooth_wire(profile_2d, z=height, rotation_deg=total_twist_deg)
-        tooth_solid = Solid.make_loft([w_bot, w_mid, w_top], ruled=True)
+        n_sec = max(5, min(25, int(math.ceil(abs(total_twist_deg) / 5.0)) + 1))
+        helix_wires = [
+            make_tooth_wire(
+                profile_2d,
+                z=height * (k / (n_sec - 1)),
+                rotation_deg=total_twist_deg * (k / (n_sec - 1)),
+            )
+            for k in range(n_sec)
+        ]
+        tooth_solid = Solid.make_loft(helix_wires, ruled=False)
     else:
         w_bot = make_tooth_wire(profile_2d, z=0.0, rotation_deg=0.0)
         w_top = make_tooth_wire(profile_2d, z=height, rotation_deg=0.0)
@@ -399,10 +419,14 @@ def generate_internal_gear(
     else:
         total_twist_deg = calc_helical_twist_deg(rp, height, helix_angle)
         s_outer = Cylinder(radius=r_outer, height=height, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        w_bot = inner_wire
-        w_mid = inner_wire.rotate(Axis.Z, total_twist_deg / 2.0).translate((0, 0, height / 2.0))
-        w_top = inner_wire.rotate(Axis.Z, total_twist_deg).translate((0, 0, height))
-        s_cavity = Solid.make_loft([w_bot, w_mid, w_top], ruled=True)
+        n_sec = max(5, min(25, int(math.ceil(abs(total_twist_deg) / 5.0)) + 1))
+        cavity_wires = [
+            inner_wire.rotate(Axis.Z, total_twist_deg * (k / (n_sec - 1))).translate(
+                (0, 0, height * (k / (n_sec - 1)))
+            )
+            for k in range(n_sec)
+        ]
+        s_cavity = Solid.make_loft(cavity_wires, ruled=False)
         internal_gear = s_outer - s_cavity
 
     return internal_gear

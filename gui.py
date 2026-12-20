@@ -91,7 +91,7 @@ except ImportError:
     try:
         from __init__ import __version__ as APP_VERSION
     except ImportError:
-        APP_VERSION = "5.3.0"
+        APP_VERSION = "5.4.0"
 
 # Antigravity Palettes:
 # - Dark: Deep obsidian slate with glowing indigo

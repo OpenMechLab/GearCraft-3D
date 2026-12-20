@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 PKG_NAME="gearcraft-3d"
-PKG_VERSION="5.3.0"
+PKG_VERSION="5.4.0"
 PKG_ARCH="amd64"
 DEB_DIR_NAME="${PKG_NAME}_${PKG_VERSION}_${PKG_ARCH}"
 BUILD_ROOT="$SCRIPT_DIR/build_deb/$DEB_DIR_NAME"
@@ -23,6 +23,8 @@ if [ ! -f "dist/gearcraft/gearcraft" ]; then
     echo "[*] Compiled binary not found in dist/gearcraft. Running PyInstaller..."
     if command -v pyinstaller >/dev/null 2>&1; then
         PYINSTALLER_BIN="pyinstaller"
+    elif [ -f "$SCRIPT_DIR/../gear_env314/bin/pyinstaller" ]; then
+        PYINSTALLER_BIN="$SCRIPT_DIR/../gear_env314/bin/pyinstaller"
     elif [ -f "$SCRIPT_DIR/../gear_env/bin/pyinstaller" ]; then
         PYINSTALLER_BIN="$SCRIPT_DIR/../gear_env/bin/pyinstaller"
     elif [ -f "$SCRIPT_DIR/venv/bin/pyinstaller" ]; then

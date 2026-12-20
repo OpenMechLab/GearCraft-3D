@@ -6,12 +6,12 @@ datas = [('GearCraft3D.png', '.'), ('GearCraft3D.ico', '.')]
 binaries = []
 hiddenimports = ['cli', 'gui', 'gear_math', 'gear_builder', 'tkinter', 'tkinter.ttk', 'tkinter.filedialog', 'tkinter.messagebox']
 datas += collect_data_files('.')
-tmp_ret = collect_all('build123d')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('OCP')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('lib3mf')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
+for pkg in ['build123d', 'OCP', 'nanocct', 'lib3mf']:
+    try:
+        tmp_ret = collect_all(pkg)
+        datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
+    except Exception:
+        pass
 
 
 import os
